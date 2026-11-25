@@ -1,0 +1,2819 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>스터디 플래너 · 다이어리 모아찍기 메이커</title>
+<style>
+  /* 외부 CDN 없이도 동작하는 기본 유틸리티 스타일 */
+  .hidden { display: none !important; }
+  .w-full { width: 100%; }
+  .flex { display: flex; }
+  .flex-wrap { flex-wrap: wrap; }
+  .flex-1 { flex: 1 1 0%; }
+  .items-center { align-items: center; }
+  .cursor-pointer { cursor: pointer; }
+  .text-center { text-align: center; }
+  .font-bold { font-weight: 700; }
+  .text-xs { font-size: .75rem; }
+  .text-base { font-size: 1rem; }
+  .gap-1 { gap: .25rem; }
+  .gap-1\\.5 { gap: .375rem; }
+  .gap-2 { gap: .5rem; }
+  .gap-3 { gap: .75rem; }
+  .my-1\\.5 { margin-top: .375rem; margin-bottom: .375rem; }
+  .px-2 { padding-left: .5rem; padding-right: .5rem; }
+  .px-2\\.5 { padding-left: .625rem; padding-right: .625rem; }
+  .py-1\\.5 { padding-top: .375rem; padding-bottom: .375rem; }
+  .rounded-md { border-radius: .375rem; }
+  .border { border: 1px solid var(--bd); }
+  .border-dashed { border-style: dashed; }
+  .opacity-80 { opacity: .8; }
+
+  /* 테마 토큰 및 안전 영역 설정 */
+  :root {
+    --bg: #eeedf2;
+    --pn: #ffffff;
+    --tx: #23222a;
+    --mu: #75737f;
+    --bd: #dcdae3;
+    --ak: #e0527f;
+    box-sizing: border-box;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #16161a;
+      --pn: #212127;
+      --tx: #eeeeee;
+      --mu: #9a9aa4;
+      --bd: #383840;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #16161a;
+    --pn: #212127;
+    --tx: #eeeeee;
+    --mu: #9a9aa4;
+    --bd: #383840;
+  }
+  html {
+    scroll-padding-top: env(safe-area-inset-top, 0px);
+  }
+  html, body {
+    height: 100%;
+    margin: 0;
+  }
+  * {
+    box-sizing: border-box;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  body {
+    background: var(--bg);
+    color: var(--tx);
+    font: 14px/1.4 'Gowun Dodum', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  }
+
+  /* 메인 2열 레이아웃: 좌측 설정 패널 / 우측 미리보기 */
+  #app {
+    display: grid;
+    grid-template-columns: 365px 1fr;
+    height: 100%;
+    width: 100%;
+  }
+  .pn {
+    order: -1;
+    background: var(--pn);
+    border-right: 1px solid var(--bd);
+    overflow-y: auto;
+    padding: 16px;
+  }
+  .pn h2 {
+    margin: 0 0 3px;
+    font-size: 19px;
+    font-weight: 700;
+  }
+  .pn p {
+    margin: 0 0 10px;
+    color: var(--mu);
+    font-size: 12px;
+    line-height: 1.45;
+  }
+  .pn h3 {
+    margin: 16px 0 6px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--bd);
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ak);
+  }
+  .pn small {
+    display: block;
+    margin-top: 6px;
+    color: var(--mu);
+    font-size: 12px;
+    line-height: 1.45;
+  }
+  label.ctl {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin: 6px 0;
+    font-size: 13px;
+  }
+  input, select, button {
+    font: inherit;
+    color: inherit;
+    background: var(--bg);
+    border: 1px solid var(--bd);
+    border-radius: 6px;
+    padding: 5px 7px;
+    min-width: 0;
+  }
+  label.ctl > input:not([type="checkbox"]):not([type="color"]),
+  label.ctl > select {
+    flex: 1;
+    max-width: 60%;
+  }
+  input[type="color"] {
+    padding: 1px;
+    width: 44px;
+    height: 28px;
+    flex: none;
+  }
+  input[type="checkbox"] {
+    flex: none;
+    width: 18px;
+    height: 18px;
+  }
+  button {
+    cursor: pointer;
+    transition: background-color 0.15s ease, transform 0.1s ease;
+  }
+  button:active {
+    transform: scale(0.98);
+  }
+
+  /* 열 편집 행 */
+  .cr {
+    display: grid;
+    grid-template-columns: 1fr 48px 66px 24px 24px 24px;
+    gap: 3px;
+    margin: 4px 0;
+  }
+  .cr button, .cr input, .cr select {
+    padding: 3px;
+    font-size: 12px;
+  }
+
+  /* 상단 툴바 및 미리보기 스테이지 */
+  #pv {
+    overflow: auto;
+    padding: 12px;
+    text-align: center;
+    min-width: 0;
+  }
+  .bar {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+    font-size: 12px;
+    color: var(--mu);
+  }
+  .bar .on, .go {
+    background: var(--ak);
+    color: #ffffff;
+    border-color: var(--ak);
+  }
+  .go {
+    font-weight: 700;
+  }
+  .sec-btn {
+    background: var(--pn);
+    border-color: var(--ak);
+    color: var(--ak);
+    font-weight: 700;
+  }
+  #st {
+    display: inline-block;
+    text-align: left;
+  }
+
+  /* 무료 이미지 사이트 바로가기 칩 */
+  .site-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin: 6px 0 8px;
+  }
+  .site-links a {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 3px 8px;
+    font-size: 11px;
+    border-radius: 999px;
+    border: 1px solid var(--bd);
+    background: var(--bg);
+    color: var(--tx);
+    text-decoration: none;
+    transition: border-color 0.15s ease, color 0.15s ease;
+  }
+  .site-links a:hover {
+    border-color: var(--ak);
+    color: var(--ak);
+  }
+
+  /* A4 소책자 시트 (210mm x 297mm 자투리 0%) */
+  .sh {
+    position: relative;
+    width: 210mm;
+    height: 297mm;
+    background: #ffffff;
+    margin: 0 auto 8mm;
+    box-shadow: 0 2px 12px #0003;
+    overflow: hidden;
+    display: grid;
+    grid-template-columns: repeat(var(--cols, 1), var(--page-w, 210mm));
+    grid-template-rows: repeat(var(--grid-rows, 2), var(--page-h, 148.5mm));
+    align-content: center;
+    justify-content: center;
+  }
+
+  /* 접는 선과 재단선: 작은 판형은 A4 안에 여러 묶음으로 반복 */
+  .fold-h, .cut-h {
+    position: absolute;
+    left: 0;
+    right: 0;
+    pointer-events: none;
+    z-index: 8;
+  }
+  .fold-h { border-top: 0.35mm dashed #888888; }
+  .cut-h.st-dashed { border-top: 0.35mm dashed #666666; }
+  .cut-h.st-solid { border-top: 0.35mm solid #555555; }
+  .cut-h.st-crop::before, .cut-h.st-crop::after {
+    content: "";
+    position: absolute;
+    top: -2.5mm;
+    height: 5mm;
+    border-left: 0.4mm solid #222222;
+  }
+  .cut-h.st-crop::before { left: 0; }
+  .cut-h.st-crop::after { right: 0; }
+
+  /* 세로 분할 재단선 */
+  .cut-v {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: var(--x);
+    pointer-events: none;
+    z-index: 7;
+  }
+  .cut-v.st-dashed {
+    border-left: 0.35mm dashed #666666;
+  }
+  .cut-v.st-solid {
+    border-left: 0.35mm solid #555555;
+  }
+  .cut-v.st-crop::before,
+  .cut-v.st-crop::after {
+    content: "";
+    position: absolute;
+    left: -2.5mm;
+    width: 5mm;
+    height: 6mm;
+    border-left: 0.4mm solid #222222;
+    margin-left: 2.5mm;
+  }
+  .cut-v.st-crop::before {
+    top: 0;
+  }
+  .cut-v.st-crop::after {
+    bottom: 0;
+  }
+
+  /* 시트 외곽 재단선 */
+  .sh.cut-solid {
+    outline: 0.3mm solid #666666;
+    outline-offset: -0.3mm;
+  }
+  .sh.cut-dashed {
+    outline: 0.3mm dashed #666666;
+    outline-offset: -0.3mm;
+  }
+
+  /* A4 배치 확인 화면 전용 페이지 번호: 실제 인쇄물에는 포함되지 않습니다. */
+  .sh.preview-sheet .pg[data-preview-label]::after {
+    content: attr(data-preview-label);
+    position: absolute;
+    top: calc(.8mm * var(--page-scale, 1));
+    left: calc(1mm * var(--page-scale, 1));
+    z-index: 20;
+    padding: .35mm .9mm;
+    border: .2mm solid #9aa3af;
+    border-radius: 1mm;
+    background: rgba(255,255,255,.92);
+    color: #596273;
+    font: 6pt/1.1 Arial, sans-serif;
+    pointer-events: none;
+  }
+
+  .pg {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    padding: calc(3mm * var(--page-scale, 1));
+    background: #ffffff;
+    color: #222222;
+    overflow: hidden;
+  }
+  /* 펼쳤을 때 위쪽 칸은 접어서 위로 넘길 때 똑바로 읽히도록 180도 회전 */
+  .pg.top {
+    transform: rotate(180deg);
+  }
+
+  /* 접히는 제본선(상단) 안쪽 여백 */
+  .pg .in {
+    position: relative;
+    z-index: 1;
+    height: 100%;
+    border: var(--bw) solid var(--ac);
+    border-radius: var(--rd);
+    padding: calc(2.6mm * var(--page-scale, 1));
+    padding-top: calc((2.6mm + var(--gt)) * var(--page-scale, 1));
+    display: flex;
+    flex-direction: column;
+    gap: calc(1.8mm * var(--page-scale, 1));
+    min-height: 0;
+  }
+
+  /* 표지 / 속지 독립 배경 이미지 레이어 */
+  .bg-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background-position: center;
+    background-repeat: no-repeat;
+  }
+  .bg-layer.bw {
+    filter: grayscale(100%);
+  }
+
+  /* 갤러리 썸네일 & 탭 */
+  .image-status { min-height: 1.2em; margin: 4px 0 8px; font-size: 11px; color: var(--mu); }
+  .image-status.error { color: #d33b4d; }
+  .image-status.success { color: #21845b; }
+  .img-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+    margin: 6px 0 8px;
+  }
+  .img-thumb {
+    position: relative;
+    height: 44px;
+    border: 1.5px solid var(--bd);
+    border-radius: 6px;
+    background-color: #ffffff;
+    background-size: cover;
+    background-position: center;
+    cursor: pointer;
+    overflow: hidden;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 2px;
+  }
+  .img-thumb.active {
+    border-color: var(--ak);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--ak) 30%, transparent);
+  }
+  .img-thumb span {
+    font-size: 10px;
+    line-height: 1.1;
+    background: rgba(255, 255, 255, 0.9);
+    color: #222222;
+    padding: 1px 4px;
+    border-radius: 4px;
+    white-space: nowrap;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .img-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    margin: 6px 0;
+  }
+  .img-tabs button {
+    padding: 6px;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .img-tabs button.active {
+    background: var(--ak);
+    color: #ffffff;
+    border-color: var(--ak);
+  }
+  .img-badge {
+    display: inline-block;
+    font-size: 11px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--ak) 14%, var(--bg));
+    color: var(--ak);
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+
+
+  /* 굿노트 스타일: 템플릿별 독립 레이아웃 */
+  .in { --ink:#303744; --muted:#8b929d; --line:#dfe4eb; --soft:#f6f8fb; }
+  .tpl { flex:1 1 0; width:100%; height:100%; min-width:0; min-height:0; max-width:100%; display:flex; flex-direction:column; gap:calc(1.8mm * var(--page-scale, 1)); color:var(--ink); overflow:hidden; }
+  .tpl > * { min-width:0; max-width:100%; }
+  .tpl-head, .tpl-hero, .tpl-footnote { flex:0 0 auto; }
+  .tpl-grid, .tpl-cornell, .tpl-calendar, .tpl-week-days { min-width:0; min-height:0; }
+  .tpl-box, .tpl-cell { min-width:0; min-height:0; overflow:hidden; }
+  .tpl-table { min-height:0; }
+  .tpl-table tr { break-inside:avoid; page-break-inside:avoid; }
+  .tpl-head { display:flex; align-items:flex-end; justify-content:space-between; gap:2mm; padding-bottom:1.6mm; border-bottom:1px solid var(--line); }
+  .tpl-kicker { font-size:.68em; letter-spacing:.14em; color:var(--muted); font-weight:700; }
+  .tpl-title { font-size:1.35em; font-weight:800; letter-spacing:-.04em; color:var(--ac); }
+  .tpl-sub { font-size:.72em; color:var(--muted); }
+  .tpl-meta { display:flex; gap:2mm; flex-wrap:wrap; flex:0 0 auto; font-size:.65em; color:var(--muted); }
+  .tpl-meta span { flex:1 1 28%; min-width:0; white-space:nowrap; border-bottom:1px solid var(--line); padding-bottom:.6mm; }
+  .tpl-box { border:1px solid var(--line); border-radius:calc(2mm * var(--page-scale, 1)); padding:calc(2mm * var(--page-scale, 1)); min-width:0; background:#fff; }
+  .tpl-label { font-size:.72em; font-weight:800; color:var(--ac); margin-bottom:calc(1.2mm * var(--page-scale, 1)); letter-spacing:.02em; }
+  .tpl-lines { flex:1; min-height:0; background:repeating-linear-gradient(to bottom,transparent 0,transparent 6.2mm,#e8ebf0 6.2mm,#e8ebf0 6.35mm); }
+  .tpl-grid { display:grid; gap:1.4mm; min-height:0; flex:1; }
+  .tpl-cell { border:1px solid var(--line); border-radius:1.5mm; padding:1.4mm; min-width:0; display:flex; flex-direction:column; gap:1mm; background:#fff; }
+  .tpl-cell b { color:var(--ac); font-size:.75em; }
+  .tpl-cell small { color:var(--muted); font-size:.62em; }
+  .tpl-check { display:inline-block; width:calc(3mm * var(--page-scale, 1)); height:calc(3mm * var(--page-scale, 1)); border:1px solid #aeb6c2; border-radius:calc(.6mm * var(--page-scale, 1)); vertical-align:middle; }
+  .tpl-rule { border-bottom:1px solid #e8ebf0; height:5mm; }
+  .tpl-stat { background:var(--soft); border-radius:1.5mm; padding:1.6mm; text-align:center; }
+  .tpl-stat strong { display:block; font-size:1.2em; color:var(--ac); }
+  .tpl-stat span { font-size:.62em; color:var(--muted); }
+  .tpl-table { width:100%; border-collapse:collapse; table-layout:fixed; font-size:.76em; flex:1; }
+  .tpl-table th { background:var(--soft); color:var(--ac); font-weight:800; padding:calc(1.4mm * var(--page-scale, 1)) calc(.8mm * var(--page-scale, 1)); border:1px solid var(--line); }
+  .tpl-table td { border:1px solid var(--line); padding:calc(1mm * var(--page-scale, 1)); height:calc(7mm * var(--page-scale, 1)); vertical-align:top; }
+  .tpl-table .muted { color:#aab1bb; }
+  .tpl-pill { display:inline-block; padding:.7mm 1.5mm; border-radius:99px; background:var(--soft); color:var(--ac); font-size:.65em; }
+  .tpl-calendar { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); grid-template-rows:calc(6mm * var(--page-scale, 1)) repeat(6,minmax(0,1fr)); gap:calc(.8mm * var(--page-scale, 1)); flex:1; min-height:0; }
+  .tpl-calendar .dow { text-align:center; font-size:.7em; color:var(--ac); font-weight:800; }
+  .tpl-calendar .day { border:1px solid var(--line); border-radius:1mm; padding:1mm; font-size:.65em; color:var(--muted); }
+  .tpl-calendar .day strong { color:var(--ink); }
+  .tpl-timeline { display:grid; grid-template-columns:13mm 1fr; gap:.8mm 1.5mm; flex:1; min-height:0; }
+  .tpl-timeline .time { color:var(--muted); font-size:.68em; border-top:1px solid var(--line); padding-top:1mm; }
+  .tpl-timeline .slot { border-top:1px solid var(--line); min-height:5mm; }
+  .ten-grid { display:grid; grid-template-rows:repeat(18,minmax(0,1fr)); gap:.35mm; flex:1; min-height:0; }
+  .ten-row { display:grid; grid-template-columns:12mm repeat(6,minmax(0,1fr)); gap:.45mm; min-height:0; }
+  .ten-row b { font-size:.62em; color:var(--muted); align-self:center; }
+  .ten-slot { border:1px solid var(--line); border-radius:.5mm; min-height:0; }
+  .ten-slot:nth-child(3n) { background:var(--soft); }
+  .tpl-cornell { display:grid; grid-template-columns:29% 1fr; grid-template-rows:1fr 22%; gap:1.5mm; flex:1; min-height:0; }
+  .tpl-cornell .cue { border:1px solid var(--line); border-radius:1.5mm; padding:2mm; }
+  .tpl-cornell .notes { border:1px solid var(--line); border-radius:1.5mm; padding:2mm; }
+  .tpl-cornell .summary { grid-column:1 / -1; border:1px solid var(--line); border-radius:1.5mm; padding:2mm; }
+  .tpl-hero { display:grid; grid-template-columns:repeat(3,1fr); gap:1.5mm; }
+  .tpl-footnote { color:var(--muted); font-size:.65em; display:flex; justify-content:space-between; }
+  /* 위클리: 상단 목표 + 7일 기록 + 하단 회고를 한 페이지 안에 고정 */
+  .tpl-week-focus { display:grid; grid-template-columns:1.2fr 1fr 1fr; gap:1.2mm; flex:0 0 auto; }
+  .tpl-week-focus .tpl-box { padding:1.3mm 1.6mm; min-height:12mm; }
+  .tpl-week-focus .tpl-label { margin-bottom:.6mm; }
+  .tpl-week-focus .blankline { height:4.4mm; }
+  .tpl-week-days { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-rows:repeat(4,minmax(0,1fr)); gap:1.3mm; flex:1 1 0; min-height:0; }
+  .tpl-week-day { border:1px solid var(--line); border-radius:1.5mm; padding:1.2mm 1.5mm; min-width:0; min-height:0; display:flex; flex-direction:column; gap:.5mm; background:#fff; overflow:hidden; }
+  .tpl-week-day-head { display:flex; align-items:baseline; justify-content:space-between; gap:1mm; padding-bottom:.5mm; border-bottom:1px solid var(--line); flex:0 0 auto; }
+  .tpl-week-day-head b { color:var(--ac); font-size:.8em; }
+  .tpl-week-day-head small { color:var(--muted); font-size:.62em; white-space:nowrap; }
+  .tpl-week-write { flex:1 1 auto; min-height:0; background:repeating-linear-gradient(to bottom,transparent 0,transparent 4.6mm,#e8ebf0 4.6mm,#e8ebf0 4.75mm); }
+  .tpl-week-day-foot { flex:0 0 auto; font-size:.6em; color:var(--muted); white-space:nowrap; }
+  .tpl-week-day:nth-child(7) { grid-column:1 / -1; }
+  .tpl-week-bottom { display:grid; grid-template-columns:1.2fr 1fr 1fr; gap:1.2mm; flex:0 0 13mm; min-height:13mm; }
+  .tpl-week-bottom .tpl-box { min-height:0; padding:1.2mm 1.5mm; }
+  .tpl-week-bottom .blankline { height:4mm; }
+  .tpl-revision-meta { display:flex; flex-wrap:nowrap; gap:1mm; min-width:0; max-width:100%; overflow:hidden; white-space:nowrap; }
+  .tpl-revision-meta span { flex:0 0 auto; max-width:100%; overflow:hidden; text-overflow:ellipsis; border-radius:99px; padding:.45mm 1.3mm; background:var(--soft); color:var(--ac); font-size:.58em; font-weight:700; white-space:nowrap; }
+  .tpl-revision-table { flex:1 1 auto; min-height:0; font-size:.72em; }
+  .tpl-revision-table th { padding:1mm .65mm; }
+  .tpl-revision-table td { height:7.5mm; padding:.8mm .7mm; vertical-align:middle; overflow-wrap:anywhere; }
+  .tpl-revision-table td:first-child, .tpl-revision-table td:nth-child(4) { color:#9aa1ad; }
+  .tpl-revision-table td.tpl-revision-sequence { text-align:center; color:var(--ac); font-weight:800; letter-spacing:.02em; }
+  .tpl-revision-table tr.is-rest td { background:#faf7f2; color:#8b8175; }
+  .tpl .blankline { border-bottom:1px solid var(--line); height:calc(5.8mm * var(--page-scale, 1)); }
+  .tpl .mini-bars { display:flex; gap:.7mm; align-items:flex-end; height:13mm; }
+  .tpl .mini-bars i { flex:1; border:1px solid #d9dee7; border-radius:1mm 1mm 0 0; height:70%; }
+  .tpl .mini-bars i:nth-child(2n) { height:95%; }
+  .tpl .mini-bars i:nth-child(3n) { height:48%; }
+
+  /* 표 및 머리말·바닥글 */
+  .pg h1 {
+    margin: 0;
+    font-size: 1.75em;
+    line-height: 1.1;
+    color: var(--ac);
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .hd {
+    display: flex;
+    flex-direction: column;
+    gap: 1.4mm;
+  }
+  .fl {
+    display: flex;
+    align-items: flex-end;
+    gap: 1mm;
+  }
+  .fl span {
+    font-size: 0.88em;
+    white-space: nowrap;
+  }
+  .fl i {
+    flex: 1;
+    border-bottom: var(--lw) solid var(--lc);
+    height: 1em;
+    margin-right: 1.2mm;
+  }
+  .tb {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    border: var(--lw) solid var(--lc);
+    border-radius: calc(var(--rd) * 0.5);
+    overflow: hidden;
+  }
+  .r {
+    display: grid;
+    grid-template-columns: var(--gc);
+  }
+  .r > * {
+    border-left: var(--lw) solid var(--lc);
+    min-width: 0;
+    overflow: hidden;
+  }
+  .r > :first-child {
+    border-left: 0;
+  }
+  .th {
+    border-bottom: calc(var(--lw) * 1.6) solid var(--ac);
+  }
+  .th b {
+    display: block;
+    text-align: center;
+    padding: 1mm 0.4mm;
+    color: var(--ac);
+    font-size: 0.88em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .fill .th {
+    background: color-mix(in srgb, var(--ac) 14%, #ffffff);
+  }
+  .bd {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .bd .r {
+    flex: 1;
+    min-height: 0;
+    border-top: var(--lw) solid var(--lc);
+  }
+  .bd .r:first-child {
+    border-top: 0;
+  }
+  .t {
+    background: var(--gb);
+  }
+  .c {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #555555;
+    font-size: 0.82em;
+    white-space: nowrap;
+    padding: 0 0.5mm;
+  }
+  .ft {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.78em;
+    color: #666666;
+  }
+
+  /* 중철(호치키스) 표시 */
+  .sp {
+    position: absolute;
+    top: 1.2mm;
+    left: var(--p);
+    width: 5.5mm;
+    height: 0.55mm;
+    margin-left: -2.75mm;
+    background: #555555;
+    pointer-events: none;
+    z-index: 3;
+  }
+
+  /* 타공점(펀치홀) 표시 */
+  .hl {
+    position: absolute;
+    top: calc(1.8mm + var(--gt) * 0.45);
+    left: var(--p);
+    width: 4.2mm;
+    height: 4.2mm;
+    margin-left: -2.1mm;
+    margin-top: -2.1mm;
+    border: 0.35mm dashed #555555;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.75);
+    pointer-events: none;
+    z-index: 4;
+  }
+  .hl::after {
+    content: "+";
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 7pt;
+    line-height: 1;
+    color: #666666;
+  }
+
+  /* 표지 및 뒷표지 */
+  .cv .in {
+    justify-content: center;
+    gap: 6mm;
+    text-align: center;
+  }
+  .cv h1 {
+    font-size: 2.3em;
+    white-space: normal;
+  }
+  .cv .fl {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 1mm;
+  }
+  .cv .fl i {
+    flex: none;
+    margin: 0 0 3mm;
+  }
+  .cover-subtitle { font-size: 1.05em; letter-spacing: .08em; color: var(--ac); }
+  .bk-end .in {
+    justify-content: flex-end;
+    align-items: center;
+    text-align: center;
+    padding-bottom: 8mm;
+    color: #777777;
+    font-size: 0.85em;
+  }
+
+  /* 위로 넘기는 소책자 3D 시뮬레이션 */
+  .bk {
+    position: relative;
+    perspective: 2500px;
+    margin: 10px auto 0;
+  }
+  .bk .pg.top {
+    transform: none;
+  }
+  .lf {
+    position: absolute;
+    left: 0;
+    top: 50%;
+    width: 100%;
+    height: 50%;
+    transform-origin: center top;
+    transform-style: preserve-3d;
+    transition: transform 0.75s cubic-bezier(0.22, 0.8, 0.36, 1);
+    cursor: pointer;
+  }
+  .lf.fl {
+    transform: rotateX(180deg);
+  }
+  .lf > div {
+    position: absolute;
+    inset: 0;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+  }
+  .lf > .bc {
+    transform: rotateX(180deg);
+  }
+  .bk .pg {
+    outline: 0;
+    box-shadow: 0 0 0 0.25mm #0003;
+  }
+  .bk::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: 1.5mm;
+    transform: translateY(-50%);
+    background: repeating-linear-gradient(90deg, #666666 0 2.5mm, transparent 2.5mm 5mm);
+    z-index: 999;
+    pointer-events: none;
+    opacity: 0.8;
+  }
+
+  /* 속지 개별 페이지를 나란히 펼쳐 보는 미리보기 */
+  .preview-pages {
+    display: grid;
+    grid-template-columns: repeat(2, var(--preview-w));
+    gap: 8mm;
+    width: max-content;
+    max-width: none;
+    margin: 0 auto 12mm;
+    align-items: start;
+  }
+  .preview-item { width:var(--preview-w); min-width:0; }
+  .preview-label { font-size:11px; color:var(--mu); text-align:center; margin:0 0 4px; }
+  .preview-page {
+    width: var(--preview-w);
+    height: var(--preview-h);
+    background: #fff;
+    box-shadow: 0 2px 12px #0003;
+    overflow: hidden;
+    position: relative;
+  }
+  .preview-page .pg { width:100%; height:100%; box-shadow:none; }
+  #pp, #nn { display:none !important; }
+
+  .cp {
+    font-size: 12px;
+    color: var(--mu);
+    margin: 8px 0 4px;
+    text-align: center;
+  }
+
+  /* 인쇄 미리보기 모달 */
+  #pm-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    background: rgba(15, 15, 20, 0.85);
+    backdrop-filter: blur(4px);
+    display: none;
+    flex-direction: column;
+  }
+  #pm-modal.open {
+    display: flex;
+  }
+  .pm-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 18px;
+    background: var(--pn);
+    border-bottom: 1px solid var(--bd);
+    color: var(--tx);
+  }
+  .pm-body {
+    flex: 1;
+    overflow: auto;
+    padding: 20px 12px 40px;
+    text-align: center;
+  }
+  #pm-stage {
+    display: inline-block;
+    text-align: left;
+  }
+
+  /* 인쇄 전용 영역 */
+  #pr {
+    display: none;
+  }
+  @page {
+    size: A4;
+    margin: 0;
+  }
+  @media print {
+    html, body {
+      height: auto;
+      background: #ffffff;
+    }
+    #app, #pm-modal {
+      display: none !important;
+    }
+    #pr {
+      display: block !important;
+    }
+    #pr .sh {
+      width: 210mm;
+      height: 297mm;
+      margin: 0;
+      box-shadow: none;
+      break-inside: avoid;
+      page-break-inside: avoid;
+      break-after: page;
+      page-break-after: always;
+    }
+    #pr .sh:last-child {
+      break-after: auto;
+    }
+  }
+
+  /* 모바일 반응형 레이아웃 */
+  @media (max-width: 760px) {
+    #app {
+      display: flex;
+      flex-direction: column;
+      height: auto;
+    }
+    .pn {
+      order: 1;
+      border-right: 0;
+    }
+    #pv {
+      position: sticky;
+      top: env(safe-area-inset-top, 0px);
+      z-index: 3;
+      max-height: 52vh;
+      padding: 8px;
+      background: var(--bg);
+      border-bottom: 1px solid var(--bd);
+    }
+  }
+
+.revision-customizer{margin:10px 0;padding:12px;border:1px solid #e7a8bb;border-radius:10px;background:#fff8fb}
+.revision-customizer h4{margin:0 0 6px;font-size:14px}.revision-customizer p{font-size:12px;line-height:1.5;color:#666;margin:0 0 9px}
+.revision-customizer .size-fields{grid-template-columns:1fr 1fr;gap:7px}.revision-summary{margin-top:9px;padding:9px;background:#fff;border-radius:7px;font-size:12px;line-height:1.6;color:#333}
+.revision-examples{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.revision-examples button{border:1px solid #e7a8bb;border-radius:7px;background:#fff;padding:6px 9px;font-size:12px;color:#803c57;cursor:pointer}.revision-customizer input[data-k="revPattern"]{font-weight:700;letter-spacing:.04em}.revision-customizer small{display:block;line-height:1.55;color:#666;margin-top:7px}
+
+
+  .diary-customizer{display:grid;gap:9px;margin:8px 0 14px}
+  .diary-range{border:1px solid var(--bd,#ddd);border-radius:9px;padding:9px;background:rgba(128,128,128,.045)}
+  .diary-range>b{display:block;font-size:12px;margin-bottom:6px;color:var(--ak)}
+  .diary-range .size-fields{margin:0}
+  .diary-range .ctl{margin-bottom:5px}
+
+  /* Practical, handwriting-first template layouts */
+  .tpl-focus-row { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:calc(1.2mm * var(--page-scale, 1)); flex:0 0 auto; }
+  .tpl-focus-box { border:1px solid var(--line); border-radius:calc(1.4mm * var(--page-scale, 1)); padding:calc(1.3mm * var(--page-scale, 1)) calc(1.5mm * var(--page-scale, 1)); min-width:0; min-height:calc(10mm * var(--page-scale, 1)); display:flex; flex-direction:column; justify-content:space-between; gap:calc(1mm * var(--page-scale, 1)); }
+  .tpl-focus-box b { color:var(--ac); font-size:.68em; }
+  .tpl-focus-box span { color:var(--muted); font-size:.62em; white-space:nowrap; overflow:hidden; }
+  .tpl-section-label { margin:0; flex:0 0 auto; }
+  .tpl-month-bottom { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:calc(1.2mm * var(--page-scale, 1)); flex:0 0 calc(21mm * var(--page-scale, 1)); min-height:calc(21mm * var(--page-scale, 1)); }
+  .tpl-month-bottom .tpl-box { padding:1.4mm; }
+  .tpl-month-bottom .blankline { height:calc(5mm * var(--page-scale, 1)); }
+  .tpl-calendar .day { display:flex; flex-direction:column; gap:calc(1mm * var(--page-scale, 1)); padding:calc(1mm * var(--page-scale, 1)); }
+  .tpl-calendar .day span { flex:1; min-height:0; border-bottom:1px dotted #e4e7ec; }
+  .tpl-calendar .day.sat strong { color:#4776bd; }
+  .tpl-calendar .day.sun strong { color:#d65b68; }
+  .tpl-daily-layout { display:grid; grid-template-columns:1.08fr .92fr; gap:calc(1.4mm * var(--page-scale, 1)); flex:1 1 0; min-height:0; }
+  .tpl-day-schedule { display:flex; flex-direction:column; min-height:0; padding:calc(1.5mm * var(--page-scale, 1)); }
+  .tpl-day-schedule .tpl-timeline { flex:1; grid-template-columns:calc(12mm * var(--page-scale, 1)) minmax(0,1fr); grid-auto-rows:minmax(0,1fr); gap:calc(.5mm * var(--page-scale, 1)) calc(1mm * var(--page-scale, 1)); }
+  .tpl-day-schedule .time { padding-top:.5mm; font-size:.62em; }
+  .tpl-day-schedule .slot { min-height:0; border-top:1px solid #e5e8ee; border-bottom:1px dotted #edf0f4; }
+  .tpl-daily-side { display:flex; flex-direction:column; gap:calc(1.3mm * var(--page-scale, 1)); min-height:0; }
+  .tpl-daily-side .tpl-box { padding:calc(1.3mm * var(--page-scale, 1)); }
+  .tpl-task-box { flex:1 1 0; min-height:0; }
+  .tpl-task-line { height:calc(8.2mm * var(--page-scale, 1)); display:flex; align-items:center; gap:calc(1mm * var(--page-scale, 1)); border-bottom:1px solid #e8ebf0; font-size:.68em; color:var(--muted); }
+  .tpl-task-line span { width:3mm; }
+  .tpl-task-line i { flex:1; border-bottom:1px dotted #cfd5de; height:1px; }
+  .tpl-study-table { flex:1 1 0; font-size:.72em; }
+  .tpl-study-table td { height:calc(7.5mm * var(--page-scale, 1)); }
+  .tpl-study-bottom { display:grid; grid-template-columns:1fr 1fr; gap:calc(1.3mm * var(--page-scale, 1)); flex:0 0 calc(28mm * var(--page-scale, 1)); min-height:calc(28mm * var(--page-scale, 1)); }
+  .tpl-study-bottom .tpl-box { padding:calc(1.4mm * var(--page-scale, 1)); }
+  .tpl-study-bottom .blankline { height:calc(6mm * var(--page-scale, 1)); }
+  .tpl-revision-table td { height:calc(7mm * var(--page-scale, 1)); }
+  .tpl-revision-bottom { display:flex; justify-content:space-between; gap:1mm; font-size:.62em; color:var(--muted); flex:0 0 auto; }
+  .tpl-revision-note { flex:0 0 calc(18mm * var(--page-scale, 1)); padding:calc(1.2mm * var(--page-scale, 1)); }
+  .tpl-revision-note .blankline { height:calc(5mm * var(--page-scale, 1)); }
+  .tpl-cornell { grid-template-columns:30% 1fr; grid-template-rows:minmax(0,1fr) 23%; gap:1.5mm; }
+  .tpl-cornell .cue, .tpl-cornell .notes, .tpl-cornell .summary { display:flex; flex-direction:column; min-height:0; padding:calc(1.6mm * var(--page-scale, 1)); }
+  .tpl-cornell .tpl-lines, .tpl-notes-area .tpl-lines { flex:1; min-height:0; margin-top:1mm; background:repeating-linear-gradient(to bottom,transparent 0,transparent calc(6.2mm * var(--page-scale, 1)),#e4e8ee calc(6.2mm * var(--page-scale, 1)),#e4e8ee calc(6.35mm * var(--page-scale, 1))); }
+  .tpl-vocab-guide { display:flex; justify-content:space-between; gap:1mm; font-size:.61em; color:var(--muted); flex:0 0 auto; }
+  .tpl-vocab-table { font-size:.67em; }
+  .tpl-vocab-table td { height:calc(7.5mm * var(--page-scale, 1)); padding:calc(1mm * var(--page-scale, 1)) calc(.7mm * var(--page-scale, 1)); }
+  .tpl-review-mark { display:inline-flex; align-items:center; gap:.35mm; margin-right:.45mm; white-space:nowrap; line-height:1.1; font-size:.62em; vertical-align:middle; }
+  .tpl-review-mark .tpl-check { width:1.8mm; height:1.8mm; flex:none; }
+  .tpl-vocab-bottom { flex:0 0 calc(18mm * var(--page-scale, 1)); padding:calc(1.1mm * var(--page-scale, 1)); }
+  .tpl-vocab-bottom .blankline { height:calc(5mm * var(--page-scale, 1)); }
+  .tpl-habit-intro, .tpl-habit-bottom { display:flex; justify-content:space-between; gap:2mm; font-size:.64em; color:var(--muted); flex:0 0 auto; }
+  .tpl-habit-table { font-size:.64em; }
+  .tpl-habit-table th { padding:calc(.7mm * var(--page-scale, 1)) calc(.3mm * var(--page-scale, 1)); }
+  .tpl-habit-table td { height:calc(2.5mm * var(--page-scale, 1)); padding:0 calc(.4mm * var(--page-scale, 1)); text-align:center; vertical-align:middle; }
+  .tpl-habit-table .tpl-check { width:calc(2mm * var(--page-scale, 1)); height:calc(2mm * var(--page-scale, 1)); }
+  .tpl-habit-total td, .tpl-habit-total th { background:var(--soft); color:var(--ac); font-weight:700; }
+  .tpl-habit-bottom { padding-top:1mm; }
+  .tpl-habit-legend { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:calc(.5mm * var(--page-scale, 1)); flex:0 0 auto; font-size:.56em; color:var(--muted); line-height:1.15; }
+  .tpl-habit-legend span { min-width:0; overflow-wrap:anywhere; }
+  .tpl-habit-pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:calc(1mm * var(--page-scale, 1)); flex:1 1 0%; min-height:0; }
+  .tpl-habit-pair .tpl-habit-table { width:100%; height:100%; font-size:.52em; }
+  .tpl-habit-pair .tpl-habit-table th { padding:0; line-height:1; white-space:nowrap; }
+  .tpl-habit-pair .tpl-habit-table td { height:calc(2mm * var(--page-scale, 1)); padding:0; line-height:1; text-align:center; }
+  .tpl-habit-pair .tpl-habit-table .tpl-check { width:calc(1.5mm * var(--page-scale, 1)); height:calc(1.5mm * var(--page-scale, 1)); }
+  .tpl-habit-calendar { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); grid-template-rows:repeat(5,minmax(0,1fr)); gap:calc(.55mm * var(--page-scale, 1)); flex:1 1 0%; min-height:0; }
+  .tpl-habit-calendar .day { border:1px solid var(--line); border-radius:.6mm; padding:calc(.25mm * var(--page-scale, 1)); min-width:0; min-height:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:calc(.35mm * var(--page-scale, 1)); }
+  .tpl-habit-calendar .day b { font-size:.56em; line-height:1; color:var(--ink); }
+  .tpl-habit-calendar .marks { display:flex; align-items:center; justify-content:center; gap:calc(.25mm * var(--page-scale, 1)); }
+  .tpl-habit-calendar .tpl-check { width:calc(1.15mm * var(--page-scale, 1)); height:calc(1.15mm * var(--page-scale, 1)); border-radius:.2mm; }
+  .tpl.hide-opt-habitMeta .tpl-habit-legend { display:none !important; }
+  .tpl-ledger-table { font-size:.7em; }
+  .tpl-ledger-table td { height:calc(5.2mm * var(--page-scale, 1)); }
+  .tpl-ledger-bottom { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1mm; flex:0 0 auto; }
+  .tpl-ledger-bottom div { border:1px solid var(--line); border-radius:calc(1mm * var(--page-scale, 1)); padding:calc(1mm * var(--page-scale, 1)); display:flex; flex-direction:column; gap:calc(1mm * var(--page-scale, 1)); min-width:0; }
+  .tpl-ledger-bottom b { color:var(--ac); font-size:.65em; }
+  .tpl-ledger-bottom span { font-size:.64em; color:var(--muted); white-space:nowrap; }
+  .tpl-todo-table { font-size:.69em; flex:1 1 0%; min-height:0; }
+  .tpl-todo-table th { padding:calc(1.2mm * var(--page-scale, 1)) calc(.7mm * var(--page-scale, 1)); }
+  .tpl-todo-table td { height:calc(5.5mm * var(--page-scale, 1)); vertical-align:middle; }
+  .tpl-todo-priority { display:flex; align-items:center; justify-content:space-around; flex-wrap:wrap; gap:calc(.45mm * var(--page-scale, 1)); font-size:.78em; line-height:1.1; }
+  .tpl-todo-priority span { display:inline-flex; align-items:center; gap:calc(.35mm * var(--page-scale, 1)); white-space:nowrap; }
+  .tpl-todo-priority .tpl-check { width:calc(1.7mm * var(--page-scale, 1)); height:calc(1.7mm * var(--page-scale, 1)); flex:none; }
+  .tpl-todo-compact td { height:calc(8mm * var(--page-scale, 1)); }
+  .tpl-todo-detail { display:flex; flex-direction:column; justify-content:center; gap:calc(.6mm * var(--page-scale, 1)); min-width:0; }
+  .tpl-todo-detail .task-line { height:calc(2.5mm * var(--page-scale, 1)); border-bottom:1px dotted #cfd5de; }
+  .tpl-todo-detail .due-line { font-size:.72em; line-height:1.1; color:var(--muted); white-space:nowrap; }
+  .tpl-todo-compact .tpl-todo-priority { justify-content:center; gap:calc(.6mm * var(--page-scale, 1)); }
+  .tpl-todo-bottom { display:grid; grid-template-columns:1fr 1fr; gap:calc(1.3mm * var(--page-scale, 1)); flex:0 0 calc(21mm * var(--page-scale, 1)); min-height:calc(21mm * var(--page-scale, 1)); }
+  .tpl-todo-bottom .tpl-box { padding:calc(1.3mm * var(--page-scale, 1)); }
+  .tpl-todo-bottom .blankline { height:calc(5mm * var(--page-scale, 1)); }
+  .tpl-journal-intro { display:flex; justify-content:space-between; gap:2mm; flex:0 0 auto; color:var(--muted); font-size:.65em; }
+  .tpl-journal-table { font-size:.72em; }
+  .tpl-journal-table td { height:calc(7mm * var(--page-scale, 1)); vertical-align:middle; }
+  .tpl-journal-table td:last-child { text-align:center; white-space:nowrap; font-size:.8em; }
+  .tpl-journal-bottom { flex:0 0 calc(18mm * var(--page-scale, 1)); padding:calc(1.3mm * var(--page-scale, 1)); }
+  .tpl-journal-bottom .blankline { height:calc(5.5mm * var(--page-scale, 1)); }
+  .tpl-notes-key, .tpl-notes-footer { display:flex; justify-content:space-between; gap:2mm; flex:0 0 auto; font-size:.68em; color:var(--muted); }
+  .tpl-notes-area { flex:1 1 auto; min-height:0; border:1px solid var(--line); border-radius:1.5mm; padding:1.7mm; display:flex; flex-direction:column; }
+  .tpl-notes-footer { padding-top:.6mm; }
+
+
+  /* 양식별 속지 항목 표시 옵션 */
+  .content-options-panel { margin:10px 0 14px; padding:10px; border:1px solid var(--bd); border-radius:10px; background:color-mix(in srgb,var(--bg) 55%,var(--pn)); }
+  .content-options-panel h4 { margin:0 0 5px; color:var(--ak); font-size:13px; }
+  .content-options-panel p { margin:0 0 8px; font-size:11px; color:var(--mu); }
+  .content-options { display:grid; grid-template-columns:1fr; gap:5px; }
+  .content-option { display:flex; align-items:flex-start; gap:7px; padding:5px 7px; border:1px solid var(--bd); border-radius:7px; background:var(--pn); font-size:12px; cursor:pointer; }
+  .content-option input { margin:2px 0 0; accent-color:var(--ak); flex:0 0 auto; }
+  .content-option-actions { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+  .content-option-actions button { border:1px solid var(--bd); border-radius:7px; padding:6px 9px; background:var(--pn); color:var(--tx); font-size:11px; cursor:pointer; }
+  #content-options-hideall { color:#9b3152; border-color:#e7a8bb; }
+  .tpl.hide-opt-focus .tpl-focus-row { display:none !important; }
+  .tpl.hide-opt-tableHead .tpl-table thead { display:none !important; }
+  .tpl.hide-opt-labels .tpl-label,
+  .tpl.hide-opt-labels .tpl-focus-box b,
+  .tpl.hide-opt-labels .tpl-section-label { display:none !important; }
+  .tpl.hide-opt-monthlyBottom .tpl-month-bottom { display:none !important; }
+  .tpl.hide-opt-dailySchedule .tpl-day-schedule { display:none !important; }
+  .tpl.hide-opt-dailyTodo .tpl-task-box { display:none !important; }
+  .tpl.hide-opt-dailyMemo .tpl-daily-side > .tpl-box:not(.tpl-task-box) { display:none !important; }
+  .tpl.hide-opt-dailySchedule.hide-opt-dailyTodo.hide-opt-dailyMemo .tpl-daily-layout { display:none !important; }
+  .tpl.hide-opt-studyCore .tpl-study-bottom > .tpl-box:first-child { display:none !important; }
+  .tpl.hide-opt-studyReview .tpl-study-bottom > .tpl-box:last-child { display:none !important; }
+  .tpl.hide-opt-studyCore .tpl-study-bottom,
+  .tpl.hide-opt-studyReview .tpl-study-bottom { grid-template-columns:1fr; }
+  .tpl.hide-opt-studyCore.hide-opt-studyReview .tpl-study-bottom { display:none !important; }
+  .tpl.hide-opt-revisionMeta .tpl-revision-meta,
+  .tpl.hide-opt-revisionFooter .tpl-revision-bottom,
+  .tpl.hide-opt-revisionNote .tpl-revision-note { display:none !important; }
+  .tpl.hide-opt-cornellCue .tpl-cornell .cue,
+  .tpl.hide-opt-cornellNotes .tpl-cornell .notes,
+  .tpl.hide-opt-cornellSummary .tpl-cornell .summary { display:none !important; }
+  /* 코넬 노트는 숨긴 영역 수에 따라 남은 기록 칸이 빈 공간 없이 재배치됩니다. */
+  .tpl.hide-opt-cornellCue .tpl-cornell,
+  .tpl.hide-opt-cornellNotes .tpl-cornell { grid-template-columns:1fr; }
+  .tpl.hide-opt-cornellSummary .tpl-cornell { grid-template-rows:minmax(0,1fr); }
+  .tpl.hide-opt-cornellCue.hide-opt-cornellNotes .tpl-cornell,
+  .tpl.hide-opt-cornellCue.hide-opt-cornellSummary .tpl-cornell,
+  .tpl.hide-opt-cornellNotes.hide-opt-cornellSummary .tpl-cornell {
+    grid-template-columns:1fr;
+    grid-template-rows:minmax(0,1fr);
+  }
+  .tpl.hide-opt-cornellCue.hide-opt-cornellNotes .tpl-cornell .summary,
+  .tpl.hide-opt-cornellCue.hide-opt-cornellSummary .tpl-cornell .notes,
+  .tpl.hide-opt-cornellNotes.hide-opt-cornellSummary .tpl-cornell .cue { grid-column:1; }
+  .tpl.hide-opt-cornellCue.hide-opt-cornellNotes.hide-opt-cornellSummary .tpl-cornell { display:none !important; }
+
+  /* 상단 제목과 과목·날짜 정보도 각각 따로 숨길 수 있습니다. */
+  .tpl.hide-opt-pageTitle .tpl-head { display:none !important; }
+  .tpl.hide-opt-meta .tpl-meta { display:none !important; }
+  .tpl.hide-opt-studyCoreTitle .tpl-study-bottom > .tpl-box:first-child .tpl-label,
+  .tpl.hide-opt-studyReviewTitle .tpl-study-bottom > .tpl-box:last-child .tpl-label { display:none !important; }
+  .tpl.hide-opt-vocabGuide .tpl-vocab-guide,
+  .tpl.hide-opt-vocabReview .tpl-vocab-bottom { display:none !important; }
+  .tpl.hide-opt-habitMeta .tpl-habit-intro,
+  .tpl.hide-opt-habitBottom .tpl-habit-bottom,
+  .tpl.hide-opt-budgetSummary .tpl-ledger-bottom,
+  .tpl.hide-opt-todoBottom .tpl-todo-bottom,
+  .tpl.hide-opt-journalMeta .tpl-journal-intro,
+  .tpl.hide-opt-journalSummary .tpl-journal-bottom,
+  .tpl.hide-opt-notesMeta .tpl-notes-key,
+  .tpl.hide-opt-notesFooter .tpl-notes-footer { display:none !important; }
+
+
+  /* 표 잘림 방지: 판형이 작거나 글자가 길어도 셀 너비 안에서 줄바꿈 */
+  .tpl-table {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    table-layout: fixed;
+    flex: 1 1 0%;
+  }
+  .tpl-table th,
+  .tpl-table td {
+    box-sizing: border-box;
+    min-width: 0;
+    max-width: 100%;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+    word-break: normal;
+  }
+  .tpl-table td:last-child { white-space: normal; }
+  .tpl-todo-table td:last-child { white-space: normal; }
+  .tpl-journal-table td:last-child { white-space: normal; }
+  .tpl-table tbody { min-width: 0; }
+  @media print {
+    .tpl-table { width: 100%; max-width: 100%; }
+    .tpl-table th, .tpl-table td {
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+  }
+
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="pv">
+    <div class="bar">
+      <button id="v0" type="button" class="on">속지 나란히 보기</button>
+      <button id="v1" type="button">A4 인쇄 배치 보기</button>
+      <span id="info"></span>
+      <button class="sec-btn" id="pm-open" type="button">🔍 인쇄 미리보기</button>
+      <button class="go" id="pb" type="button">인쇄 / PDF 저장</button>
+    </div>
+    <div id="st"></div>
+  </div>
+
+  <aside class="pn" aria-label="플래너 속지 설정">
+    <h2>스터디 플래너 · 다이어리 메이커</h2>
+    <p>실사용 중심의 굿노트 플래너·스터디 속지를 편집하고 A4 모아찍기와 타공까지 한 번에 설정해요.</p>
+
+    <label class="ctl">양식 불러오기
+      <select id="pre"></select>
+    </label>
+
+    <h3>1. 판형 · A4 모아찍기</h3>
+    <label class="ctl">완성 페이지 크기
+      <select data-k="sizePreset">
+        <option value="a4">A4 (210×297mm)</option><option value="a5">A5 (148×210mm)</option><option value="a6">A6 (105×148.5mm)</option>
+        <option value="a7l">A7 가로 (105×74.25mm)</option><option value="a8">A8 (52.5×74.25mm)</option>
+        <option value="b6l">B6 (128×182mm)</option><option value="b7">B7 (91×128mm)</option>
+        <option value="b8l">B8 가로 (91×64mm)</option><option value="pocket">포켓 (90×140mm)</option>
+        <option value="custom">사용자 지정</option>
+      </select>
+    </label>
+    <div class="size-fields">
+      <label class="ctl">페이지 가로 (mm)<input type="number" data-k="pageW" min="40" max="210" step="0.5"></label>
+      <label class="ctl">페이지 세로 (mm)<input type="number" data-k="pageH" min="40" max="297" step="0.5"></label>
+    </div>
+    <label class="ctl">A4 한 면 모아찍기
+      <select data-k="nup"><option value="1">1페이지</option><option value="2">2페이지</option><option value="4" selected>4페이지</option><option value="6">6페이지</option><option value="8">8페이지</option><option value="9">9페이지</option><option value="16">16페이지</option></select>
+    </label>
+    <label class="ctl">속지 페이지 수<input type="number" data-k="sh" min="1" max="500"></label>
+    <label class="ctl">표지 페이지 추가<input type="checkbox" data-k="cv"></label>
+    <label class="ctl">재단 여백 (mm)<input type="number" data-k="gt" min="0" max="15"></label>
+    <button type="button" id="auto-layout" class="w-full">✨ A4 모아찍기 실제 배치 미리보기</button>
+    <small id="layout-info"></small><small id="guide"></small>
+
+    <h3>2. 재단선 · 타공점</h3>
+    <label class="ctl">재단선 스타일
+      <select data-k="cut">
+        <option value="dashed">점선 (기본 절취선)</option>
+        <option value="solid">실선 (깔끔한 자르기선)</option>
+        <option value="crop">모서리 크롭마크 (인쇄소 스타일)</option>
+        <option value="none">없음</option>
+      </select>
+    </label>
+    <label class="ctl">타공점 (펀치홀 표시)
+      <select data-k="hl" data-n="1">
+        <option value="0">없음</option>
+        <option value="1">1공 (상단 중앙)</option>
+        <option value="2">2공 (상단 좌우)</option>
+        <option value="3">3공 (상단 3곳)</option>
+      </select>
+    </label>
+
+    <h3>3. 제목 · 텍스트 (표지와 속지 독립)</h3>
+    <label class="ctl">속지 제목<input data-k="t" placeholder="예: WEEKLY STUDY PLANNER"></label>
+    <label class="ctl">표지 제목 표시<input type="checkbox" data-k="coverTitleOn"></label>
+    <label class="ctl">표지 제목 문구<input data-k="coverTitle" placeholder="표지에만 표시할 제목"></label>
+    <label class="ctl">표지 부제 / 이름<input data-k="coverSubtitle" placeholder="예: 2027 STUDY LOG · NAME"></label>
+    <label class="ctl">머리 칸
+      <input data-k="f" placeholder="이름,기간">
+    </label>
+    <label class="ctl">아래 문구
+      <input data-k="ft">
+    </label>
+    <div class="size-fields">
+      <label class="ctl">날짜 시작일
+        <input type="date" data-k="sd">
+      </label>
+      <label class="ctl">마감일 (선택)
+        <input type="date" data-k="ed">
+      </label>
+    </div>
+    <small id="date-help">시작일부터 날짜를 자동으로 채우고, 마감일 이후 날짜 칸은 비워 둡니다. 마감일을 비우면 제한 없이 이어집니다.</small>
+    <label class="ctl">날짜 표기 형식
+      <select data-k="df">
+        <option value="mdw">11/23 (월)</option>
+        <option value="md">11/23</option>
+        <option value="dot">11.23</option>
+        <option value="kr">11월 23일</option>
+      </select>
+    </label>
+    <label class="ctl">번호 자동 채우기
+      <input type="checkbox" data-k="an">
+    </label>
+    <label class="ctl">시작 번호
+      <input type="number" data-k="s0">
+    </label>
+
+    <h3>4. 선택한 양식 세부 커스텀</h3>
+    <small id="template-help">양식마다 전용 레이아웃으로 표시됩니다. 아래에서 제목·기록 항목을 바꾸고, 줄 수와 칸 구성을 조정해 나만의 속지로 만드세요. 각 양식은 인쇄용 A4에 맞춰 자동 배치됩니다.</small>
+    <div class="content-options-panel">
+      <h4>속지 항목 표시 옵션</h4>
+      <p>체크를 켜면 해당 표·문구가 속지와 인쇄물에 표시돼요. 끄면 해당 부분만 숨겨집니다. 제목 글자만 숨기고 빈 기록 칸을 남길 수 있으며, 설정은 양식별로 따로 저장돼요.</p>
+      <div id="content-options" class="content-options" aria-live="polite"></div>
+      <div class="content-option-actions"><button type="button" id="content-options-hideall" data-content-hideall="1">모든 항목 숨기기</button><button type="button" id="content-options-reset" data-content-reset="1">모두 다시 표시</button></div>
+    </div>
+    <div id="revision-customizer" class="revision-customizer" hidden>
+      <h4>회독 주기 설정</h4>
+      <p>입력한 숫자는 각 회독 구간의 일수예요. 예: <b>8-4-2-1</b>이면 표에 <b>8-1, 8-2, 8-3 … 8-8 → 4-1 … 4-4 → 2-1, 2-2 → 1-1</b> 순서로 표시하고, 한 바퀴가 끝나면 다시 8-1부터 반복합니다. 마감일을 입력하면 마감일까지, 비워 두면 설정한 속지 페이지 수만큼 반복합니다.</p>
+      <label class="ctl">회독 주기 (일수 순서대로 입력)
+        <input type="text" data-k="revPattern" inputmode="numeric" placeholder="예: 8-4-2-1" maxlength="40" autocomplete="off" spellcheck="false">
+      </label>
+      <div class="revision-examples">
+        <button type="button" data-rev-example="8-4-2-1">기본 8-4-2-1</button>
+        <button type="button" data-rev-example="15-8-4-2-1">15-8-4-2-1</button>
+        <button type="button" data-rev-example="5-3-1">5-3-1</button>
+      </div>
+      <small>각 숫자는 단계별 소요일이에요. 마감일은 마지막 날까지 포함합니다. 마감일을 비우면 입력한 주기를 한 번 진행하는 일정만 생성합니다. 숫자는 1~90일, 단계는 최대 10개까지 설정할 수 있어요.</small>
+      <div id="revision-summary" class="revision-summary" aria-live="polite"></div>
+    </div>
+    <label class="ctl">줄 수
+      <input type="number" data-k="rows" min="1" max="40">
+    </label>
+    <label class="ctl">칸 안 보조선
+      <select data-k="ln" data-n="1">
+        <option value="0">없음</option>
+        <option value="2">두 줄</option>
+        <option value="3">세 줄</option>
+        <option value="4">네 줄</option>
+      </select>
+    </label>
+    <small>열(칸)은 이름, 너비, 종류(글/빈칸/번호/날짜/☐/♡) 순서로 고쳐요.</small>
+    <div id="cols"></div>
+    <button id="add" type="button">+ 열 추가</button>
+
+    <h3>5. 다이어리 페이지별 양식 배치</h3>
+    <label class="ctl">페이지별 양식 커스텀 모드 사용
+      <input type="checkbox" id="diary-mode">
+    </label>
+    <small>예: 1~49페이지는 1번 양식, 50페이지부터는 2번 양식처럼 한 권 안에 최대 7개 양식을 구간별로 섞어 넣을 수 있어요. 끝 페이지를 비워두면 마지막 페이지까지 적용됩니다. 페이지 번호는 표지를 제외한 속지 기준입니다.</small>
+    <div id="diary-customizer" class="diary-customizer" hidden></div>
+
+    <h3>6. 표지 · 속지 배경 및 이미지</h3>
+    <small>표지 이미지는 한 장만 설정합니다. 속지 배경은 별도 옵션이며 표지 이미지가 속지에 반복 적용되지 않습니다.</small>
+    <div class="site-links" aria-label="무료 이미지 및 패턴 사이트">
+      <a href="https://pixabay.com/" target="_blank" rel="noopener noreferrer">Pixabay ↗</a>
+      <a href="https://unsplash.com/" target="_blank" rel="noopener noreferrer">Unsplash ↗</a>
+      <a href="https://www.pexels.com/" target="_blank" rel="noopener noreferrer">Pexels ↗</a>
+      <a href="https://openclipart.org/" target="_blank" rel="noopener noreferrer">Openclipart ↗</a>
+      <a href="https://heropatterns.com/" target="_blank" rel="noopener noreferrer">Hero Patterns ↗</a>
+      <a href="https://www.svgbackgrounds.com/" target="_blank" rel="noopener noreferrer">SVG Backgrounds ↗</a>
+    </div>
+
+    <div class="img-tabs" role="tablist">
+      <button type="button" id="tab-cv" class="active" role="tab" aria-selected="true">표지 이미지 (1장)</button>
+      <button type="button" id="tab-in" role="tab" aria-selected="false">속지(내용) 배경</button>
+    </div>
+
+    <div id="panel-cv">
+      <div class="img-badge">현재 선택: <span id="cur-cv-name">통장 웨이브</span></div>
+      <div class="img-grid" id="gal-cv"></div>
+      <label class="ctl">표지 이미지 URL
+        <input type="url" id="url-cv" placeholder="https://...">
+      </label>
+      <div class="flex gap-1.5 my-1.5">
+        <label class="flex-1 text-center py-1.5 px-2 rounded-md border border-dashed cursor-pointer text-xs font-bold" style="border-color:var(--ak);color:var(--ak)">
+          📁 내 이미지 업로드
+          <input type="file" id="up-cv" accept="image/*" class="hidden">
+        </label>
+        <button type="button" id="clr-cv" class="text-xs px-2.5">초기화</button>
+      </div>
+      <p class="image-status" id="image-status-cv" role="status" aria-live="polite"></p>
+      <label class="ctl">표지 투명도 (<span id="lbl-cvo">35</span>%)
+        <input type="range" data-k="cvo" min="0" max="100" step="1">
+      </label>
+      <label class="ctl">표지 배치 방식
+        <select data-k="cvm">
+          <option value="cover">전체 채우기</option>
+          <option value="contain">맞춤 배치</option>
+          <option value="repeat">패턴 반복</option>
+          <option value="sticker">우측 하단 포인트</option>
+        </select>
+      </label>
+    </div>
+
+    <div id="panel-in" class="hidden">
+      <div class="img-badge">현재 선택: <span id="cur-in-name">없음</span></div>
+      <div class="img-grid" id="gal-in"></div>
+      <label class="ctl">속지 이미지 URL
+        <input type="url" id="url-in" placeholder="https://...">
+      </label>
+      <div class="flex gap-1.5 my-1.5">
+        <label class="flex-1 text-center py-1.5 px-2 rounded-md border border-dashed cursor-pointer text-xs font-bold" style="border-color:var(--ak);color:var(--ak)">
+          📁 내 이미지 업로드
+          <input type="file" id="up-in" accept="image/*" class="hidden">
+        </label>
+        <button type="button" id="clr-in" class="text-xs px-2.5">초기화</button>
+      </div>
+      <p class="image-status" id="image-status-in" role="status" aria-live="polite"></p>
+      <label class="ctl">속지 투명도 (<span id="lbl-ino">14</span>%)
+        <input type="range" data-k="ino" min="0" max="100" step="1">
+      </label>
+      <label class="ctl">속지 배치 방식
+        <select data-k="inm">
+          <option value="cover">전체 채우기</option>
+          <option value="contain">맞춤 배치</option>
+          <option value="repeat">패턴 반복</option>
+          <option value="sticker">우측 하단 포인트</option>
+        </select>
+      </label>
+    </div>
+
+    <h3>6. 꾸미기 · 흑색 모드</h3>
+    <label class="ctl">흑색 버전 (잉크 절약/흑백)
+      <input type="checkbox" data-k="bw">
+    </label>
+    <label class="ctl">포인트 색
+      <input type="color" data-k="ac">
+    </label>
+    <label class="ctl">선 색
+      <input type="color" data-k="lc">
+    </label>
+    <label class="ctl">선 굵기
+      <select data-k="lw" data-n="1">
+        <option value="0.2">얇게</option>
+        <option value="0.3">보통</option>
+        <option value="0.5">굵게</option>
+      </select>
+    </label>
+    <label class="ctl">겉 테두리
+      <input type="checkbox" data-k="bo">
+    </label>
+    <label class="ctl">모서리 둥글게
+      <input type="range" data-k="rd" min="0" max="8" step="0.5">
+    </label>
+    <label class="ctl">헤더 칸 색 채우기
+      <input type="checkbox" data-k="fill">
+    </label>
+    <label class="ctl">글꼴
+      <select data-k="ff">
+        <option value="'Gowun Dodum'">고운돋움</option>
+        <option value="'Nanum Pen Script'">나눔 손글씨 펜</option>
+        <option value="'Apple SD Gothic Neo','Malgun Gothic'">시스템 고딕</option>
+      </select>
+    </label>
+    <label class="ctl">글자 크기
+      <input type="range" data-k="fs" min="7" max="13" step="0.5">
+    </label>
+    <label class="ctl">쪽 번호 넣기
+      <input type="checkbox" data-k="pn">
+    </label>
+    <label class="ctl">시작 쪽
+      <input type="number" data-k="p0">
+    </label>
+  </aside>
+</div>
+
+<!-- 인쇄 미리보기 전용 모달 -->
+<div id="pm-modal" role="dialog" aria-modal="true" aria-label="인쇄 미리보기">
+  <div class="pm-head">
+    <div class="flex items-center gap-3 flex-wrap">
+      <strong class="text-base">인쇄 미리보기 (A4 실제 배치 검수)</strong>
+      <span id="pm-summary" class="text-xs opacity-80"></span>
+    </div>
+    <div class="flex items-center gap-2 flex-wrap">
+      <label class="text-xs flex items-center gap-1">배율
+        <select id="pm-zoom">
+          <option value="0.45">45%</option>
+          <option value="0.65" selected>65%</option>
+          <option value="0.85">85%</option>
+          <option value="1">100% (실제 크기)</option>
+        </select>
+      </label>
+      <button class="go" id="pm-print" type="button">🖨️ 바로 인쇄 / PDF 저장</button>
+      <button id="pm-close" type="button">닫기 ✕</button>
+    </div>
+  </div>
+  <div class="pm-body">
+    <div id="pm-stage"></div>
+  </div>
+</div>
+
+<!-- 실제 출력용 영역 -->
+<div id="pr" aria-hidden="true"></div>
+
+<script>
+// 실생활용 플래너·노트 속지 프리셋
+const PRE = {
+  monthly: { l:'01. 먼슬리 캘린더 (월간 일정·목표)', t:'MONTHLY PLANNER', f:'월,이번 달 핵심 목표', rows:6, cols:[['날짜',1,'d'],['일정',3,'t'],['중요도',1,'t'],['완료',.7,'c']] },
+  daily: { l:'02. 데일리 플래너 (시간별 일정·할 일)', t:'DAILY PLANNER', f:'날짜,오늘의 목표', rows:12, cols:[['시간',1.1,'t'],['계획',2.6,'t'],['실행 기록',2.6,'t'],['완료',.7,'c']] },
+  sp1: { l:'03. 스터디 플래너 (과목·분량·순공 시간)', t:'STUDY PLANNER', f:'날짜,목표 순공 시간', rows:8, cols:[['과목',1.2,'t'],['교재 / 범위',1.7,'t'],['목표 분량',2.1,'t'],['실제 완료',1.5,'t'],['완료',.7,'c']] },
+  revision: { l:'04. 회독 플래너 (8421·맞춤 주기)', t:'REVISION PLANNER', f:'과목,교재·범위', rows:10, revPattern:'8-4-2-1', cols:[['회독·일차',1.2,'t'],['날짜',1.2,'d'],['범위 / 페이지',3.2,'t'],['완료',.7,'c']] },
+  cornell: { l:'06. 코넬 노트 (강의·인강·개념 정리)', t:'CORNELL NOTES', f:'과목,강의·단원,날짜', rows:8, ln:2, cols:[['핵심 키워드',1.5,'t'],['필기 / 강의 내용',3.8,'t'],['질문·요약',2.2,'t']] },
+  vocab: { l:'07. 단어·개념 암기장 (뜻·예문·복습)', t:'VOCABULARY LOG', f:'과목·주제,암기 범위', rows:10, cols:[['단어 / 개념',2,'t'],['뜻 / 설명',2.5,'t'],['예문 / 공식',2,'t'],['복습',1,'c']] },
+  hb1: { l:'08. 먼슬리 해빗 트래커 (습관 5개·31일)', t:'MONTHLY HABIT TRACKER', f:'월,이번 달 목표', rows:31, cols:[['날짜',1,'d'],['습관 1',1,'c'],['습관 2',1,'c'],['습관 3',1,'c'],['습관 4',1,'c'],['습관 5',1,'c']] },
+  mn: { l:'09. 가계부 (월 예산·수입·지출)', t:'BUDGET PLANNER', f:'월,월 예산,저축 목표', rows:14, cols:[['날짜',1.1,'d'],['내용',2.5,'t'],['수입',1.2,'t'],['지출',1.2,'t'],['잔액',1.3,'t']] },
+  assignment: { l:'10. 투두 리스트 (할 일·기한·우선순위)', t:'TO DO LIST', f:'기간,이번 기간의 목표', rows:12, cols:[['할 일',3,'t'],['우선순위',1,'t'],['마감일',1.2,'d'],['완료',.7,'c']] },
+  gr: { l:'11. 한 줄 일기 (날짜별 기록)', t:'DAILY JOURNAL', f:'월,기억하고 싶은 것', rows:10, ln:2, cols:[['날짜',1,'d'],['오늘의 한 줄',4,'t'],['기분',1,'h']] },
+  blank: { l:'12. 자유 노트 (회의·공부·아이디어)', t:'NOTES', f:'주제,날짜', rows:18, ln:2, cols:[['기록 / 메모',6,'t']] },
+};
+
+const todayISO = (() => {
+  const now = new Date();
+  const local = new Date(now.getTime() - now.getTimezoneOffset() * 60000);
+  return local.toISOString().slice(0, 10);
+})();
+
+const BASE = {
+  sizePreset: 'a6',
+  nup: 4,
+  coverTitleOn: 1,
+  coverTitle: 'STUDY PLANNER',
+  coverSubtitle: '',
+  pageW: 105,
+  pageH: 148.5,
+  layoutCols: 2,
+  layoutRows: 1,
+  per: 2,
+  t: '',
+  f: '',
+  ft: '',
+  rows: 5,
+  diaryMode: 0,
+  diaryRanges: Array.from({length:7}, (_,i) => ({start:i===0?1:(i===1?50:''), end:i===0?49:'', template:i===1?'daily':'monthly'})),
+  ln: 0,
+  an: 1,
+  s0: 1,
+  sd: todayISO,
+  ed: '',
+  revPattern: '8-4-2-1',
+  contentOptions: {},
+  df: 'mdw',
+  ac: '#e0527f',
+  lc: '#444444',
+  lw: 0.3,
+  bo: 1,
+  rd: 3,
+  fill: 0,
+  bw: 0,
+  ff: "'Gowun Dodum'",
+  fs: 9,
+  pn: 1,
+  p0: 1,
+  sh: 24,
+  v: 0,
+  cv: 1,
+  gt: 4,
+  cur: 0,
+  hk: 0,
+  hl: 0,
+  cut: 'dashed',
+  cvi: 'wave',
+  cvo: 35,
+  cvm: 'cover',
+  ini: 'none',
+  ino: 14,
+  inm: 'repeat',
+  cols: []
+};
+
+const PAGE_PRESETS = {
+  a4: { w: 210, h: 297 },
+  a5: { w: 148, h: 210 },
+  a6: { w: 105, h: 148.5 },
+  a7l: { w: 105, h: 74.25 },
+  a8: { w: 52.5, h: 74.25 },
+  b6l: { w: 128, h: 182 },
+  b7: { w: 91, h: 128 },
+  b8l: { w: 91, h: 64 },
+  pocket: { w: 90, h: 140 }
+};
+
+// 오프라인에서도 선명하게 출력되는 SVG 패턴·일러스트 갤러리 (10종 기본 + 없음)
+const svgUri = (svg) => `url('data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg.trim())}')`;
+
+const GALLERY = [
+  { id: 'none', name: '없음', mode: 'cover', uri: '' },
+  {
+    id: 'dots',
+    name: '도트 패턴',
+    mode: 'repeat',
+    uri: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 28 28"><circle cx="7" cy="7" r="2.6" fill="#e0527f" fill-opacity="0.65"/><circle cx="21" cy="21" r="2.6" fill="#3b82f6" fill-opacity="0.65"/></svg>`)
+  },
+  {
+    id: 'grid',
+    name: '격자 노트',
+    mode: 'repeat',
+    uri: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path d="M24 0 H0 V24" fill="none" stroke="#64748b" stroke-width="0.9" stroke-opacity="0.7"/></svg>`)
+  },
+  {
+    id: 'sakura',
+    name: '벚꽃/꽃잎',
+    mode: 'repeat',
+    uri: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" width="76" height="76" viewBox="0 0 76 76"><path d="M22 14 C27 8, 35 13, 28 23 C24 28, 17 22, 22 14 Z" fill="#ec4899" fill-opacity="0.78"/><path d="M54 44 C61 40, 65 49, 55 53 C49 55, 49 47, 54 44 Z" fill="#f472b6" fill-opacity="0.78"/><circle cx="42" cy="19" r="2.2" fill="#f43f5e" fill-opacity="0.7"/><path d="M34 58 C39 52, 47 56, 41 66 C37 71, 31 66, 34 58 Z" fill="#fbcfe8" fill-opacity="0.95" stroke="#ec4899" stroke-width="0.8"/></svg>`)
+  },
+  {
+    id: 'stars',
+    name: '별과 달',
+    mode: 'cover',
+    uri: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 280"><path d="M150 38 A22 22 0 1 0 174 64 A17 17 0 1 1 150 38 Z" fill="#f59e0b" fill-opacity="0.85"/><polygon points="46,44 49,52 58,52 51,57 53,65 46,60 39,65 41,57 34,52 43,52" fill="#f59e0b" fill-opacity="0.8"/><circle cx="96" cy="36" r="2.4" fill="#6366f1" fill-opacity="0.75"/><circle cx="118" cy="88" r="2.6" fill="#ec4899" fill-opacity="0.7"/><circle cx="36" cy="134" r="2.2" fill="#3b82f6" fill-opacity="0.75"/><circle cx="164" cy="166" r="3" fill="#f59e0b" fill-opacity="0.75"/><circle cx="72" cy="214" r="2.5" fill="#8b5cf6" fill-opacity="0.75"/><circle cx="142" cy="236" r="2.2" fill="#ec4899" fill-opacity="0.7"/></svg>`)
+  },
+  {
+    id: 'wave',
+    name: '물결 라인',
+    mode: 'repeat',
+    uri: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" width="120" height="48" viewBox="0 0 120 48"><path d="M0 16 Q30 4 60 16 T120 16" fill="none" stroke="#e0527f" stroke-width="1.5" stroke-opacity="0.65"/><path d="M0 32 Q30 20 60 32 T120 32" fill="none" stroke="#3b82f6" stroke-width="1.3" stroke-opacity="0.55"/></svg>`)
+  },
+  {
+    id: 'gingham',
+    name: '체크 패턴',
+    mode: 'repeat',
+    uri: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><rect width="16" height="16" fill="#e0527f" fill-opacity="0.26"/><rect x="16" y="16" width="16" height="16" fill="#e0527f" fill-opacity="0.26"/><rect x="16" width="16" height="16" fill="#e0527f" fill-opacity="0.12"/><rect y="16" width="16" height="16" fill="#e0527f" fill-opacity="0.12"/></svg>`)
+  },
+  {
+    id: 'clover',
+    name: '클로버',
+    mode: 'sticker',
+    uri: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120"><circle cx="50" cy="46" r="14" fill="#22c55e" fill-opacity="0.78"/><circle cx="72" cy="46" r="14" fill="#22c55e" fill-opacity="0.78"/><circle cx="50" cy="68" r="14" fill="#22c55e" fill-opacity="0.78"/><circle cx="72" cy="68" r="14" fill="#22c55e" fill-opacity="0.78"/><path d="M61 72 Q63 96 78 106" fill="none" stroke="#15803d" stroke-width="3.2" stroke-linecap="round"/></svg>`)
+  },
+  {
+    id: 'pastel',
+    name: '수채화 원형',
+    mode: 'cover',
+    uri: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 280"><circle cx="48" cy="58" r="72" fill="#f9a8d4" fill-opacity="0.65"/><circle cx="158" cy="118" r="80" fill="#93c5fd" fill-opacity="0.6"/><circle cx="82" cy="222" r="85" fill="#fde047" fill-opacity="0.58"/><circle cx="164" cy="238" r="62" fill="#c4b5fd" fill-opacity="0.58"/></svg>`)
+  },
+  {
+    id: 'frame',
+    name: '미니멀 프레임',
+    mode: 'cover',
+    uri: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 280"><rect x="10" y="10" width="180" height="260" rx="10" fill="none" stroke="#334155" stroke-width="1.8" stroke-opacity="0.65"/><rect x="16" y="16" width="168" height="248" rx="7" fill="none" stroke="#334155" stroke-width="0.9" stroke-dasharray="4 3" stroke-opacity="0.5"/><circle cx="22" cy="22" r="2.8" fill="#e0527f" fill-opacity="0.7"/><circle cx="178" cy="22" r="2.8" fill="#e0527f" fill-opacity="0.7"/><circle cx="22" cy="258" r="2.8" fill="#e0527f" fill-opacity="0.7"/><circle cx="178" cy="258" r="2.8" fill="#e0527f" fill-opacity="0.7"/></svg>`)
+  }
+];
+
+const KS = [
+  ['t', '글'],
+  ['b', '빈칸'],
+  ['n', '번호'],
+  ['d', '날짜'],
+  ['c', '☐'],
+  ['h', '♡']
+];
+
+const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;'
+}[c]));
+
+let S;
+
+// 시작일 기준 날짜 포맷터: 유효하지 않은 날짜와 마감일 초과를 방지
+function getMonthInfo(offsetMonths = 0) {
+  const raw = String(S?.sd || todayISO);
+  let parts = raw.split('-').map(Number);
+  if (parts.length !== 3 || parts.some((v) => !Number.isInteger(v))) parts = todayISO.split('-').map(Number);
+  let [year, month, day] = parts;
+  const valid = new Date(Date.UTC(year, month - 1, day));
+  if (valid.getUTCFullYear() !== year || valid.getUTCMonth() !== month - 1 || valid.getUTCDate() !== day) {
+    [year, month, day] = todayISO.split('-').map(Number);
+  }
+  const first = new Date(Date.UTC(year, month - 1 + Math.max(0, Math.floor(Number(offsetMonths) || 0)), 1));
+  const y = first.getUTCFullYear();
+  const m = first.getUTCMonth() + 1;
+  return { year: y, month: m, days: new Date(Date.UTC(y, m, 0)).getUTCDate() };
+}
+
+function formatAutoDate(baseStr, offsetDays, fmt, endStr = '') {
+  if (!baseStr) return '';
+  const parts = baseStr.split('-').map(Number);
+  if (parts.length !== 3 || parts.some((v) => !Number.isInteger(v))) return '';
+  const [year, month, day] = parts;
+  const base = new Date(Date.UTC(year, month - 1, day));
+  if (base.getUTCFullYear() !== year || base.getUTCMonth() !== month - 1 || base.getUTCDate() !== day) return '';
+  const offset = Math.max(0, Math.floor(Number(offsetDays) || 0));
+  const dt = new Date(Date.UTC(year, month - 1, day + offset));
+  if (endStr) {
+    const endParts = endStr.split('-').map(Number);
+    if (endParts.length === 3 && endParts.every(Number.isInteger)) {
+      const [ey, em, ed] = endParts;
+      const end = new Date(Date.UTC(ey, em - 1, ed));
+      const validEnd = end.getUTCFullYear() === ey && end.getUTCMonth() === em - 1 && end.getUTCDate() === ed;
+      if (validEnd && dt.getTime() > end.getTime()) return '';
+    }
+  }
+  const m = dt.getUTCMonth() + 1;
+  const d = dt.getUTCDate();
+  const w = WEEKDAYS[dt.getUTCDay()];
+  const mm = String(m).padStart(2, '0');
+  const dd = String(d).padStart(2, '0');
+  if (fmt === 'md') return `${mm}/${dd}`;
+  if (fmt === 'dot') return `${mm}.${dd}`;
+  if (fmt === 'kr') return `${m}월 ${d}일`;
+  return `${mm}/${dd} (${w})`;
+}
+
+// 다이어리 페이지별 양식 구간 설정 (최대 7개 구간)
+function renderDiaryCustomizer() {
+  const host = $('#diary-customizer');
+  if (!host) return;
+  host.hidden = !S.diaryMode;
+  if (!S.diaryMode) return;
+  const options = Object.entries(PRE).filter(([id]) => id !== 'default').map(([id,p]) => `<option value="${id}">${esc(p.l || p.t || id)}</option>`).join('');
+  S.diaryRanges = Array.from({length:7}, (_,i) => S.diaryRanges?.[i] || {start:'',end:'',template:'monthly'});
+  host.innerHTML = S.diaryRanges.map((r,i) => `
+    <div class="diary-range">
+      <b>${i+1}번 구간</b>
+      <div class="size-fields">
+        <label class="ctl">시작 페이지<input type="number" min="1" max="500" data-diary-index="${i}" data-diary-field="start" value="${esc(r.start ?? '')}" placeholder="예: 1"></label>
+        <label class="ctl">끝 페이지<input type="number" min="1" max="500" data-diary-index="${i}" data-diary-field="end" value="${esc(r.end ?? '')}" placeholder="예: 49"></label>
+      </div>
+      <label class="ctl">적용할 양식<select data-diary-index="${i}" data-diary-field="template">${options.replace(`value="${esc(r.template)}"`,`value="${esc(r.template)}" selected`)}</select></label>
+    </div>`).join('');
+}
+function diaryTemplateConfigForPage(contentIdx) {
+  if (!S.diaryMode || !Array.isArray(S.diaryRanges)) return null;
+  const pageNo = contentIdx + 1;
+  // 겹치는 구간은 위쪽에 먼저 등록된 항목을 우선 적용합니다.
+  // 구간 안의 순번을 함께 반환해 날짜·월간 달력이 해당 양식의 첫 페이지부터 시작합니다.
+  for (const r of S.diaryRanges) {
+    const a = Number(r.start);
+    const b = r.end === '' || r.end == null ? clampNumber(S.sh, 1, 500, 24) : Number(r.end);
+    if (Number.isInteger(a) && Number.isInteger(b) && a >= 1 && b >= a &&
+        pageNo >= a && pageNo <= b && PRE[r.template]) {
+      return { template:r.template, localIndex:pageNo-a };
+    }
+  }
+  return null;
+}
+
+// 프리셋 불러오기
+function load(id) {
+  try {
+    const p = PRE[id] || PRE.sp1;
+    const savedContentOptions = S?.contentOptions || {};
+    const savedRevisionPattern = S?.revPattern;
+    S = {
+      ...BASE,
+      ...p,
+      revPattern: savedRevisionPattern ?? p.revPattern ?? BASE.revPattern,
+      contentOptions: savedContentOptions,
+      diaryRanges: (S?.diaryRanges || BASE.diaryRanges).map((r) => ({ ...r })),
+      pre: id,
+      cols: p.cols.map(([n, w, k]) => ({ n, w, k }))
+    };
+    delete S.l;
+    applySizePreset(S.sizePreset || 'a6', false);
+    sync();
+    renderDiaryCustomizer();
+    cols();
+    renderGalleries();
+    draw();
+  } catch (err) {
+    console.error('양식 불러오기 오류:', err);
+  }
+}
+
+// 폼 컨트롤 동기화
+function sync() {
+  const presetSelect = $('#pre');
+  if (presetSelect && PRE[S.pre]) presetSelect.value = S.pre;
+  renderContentOptions();
+  document.querySelectorAll('[data-k]').forEach((e) => {
+    const v = S[e.dataset.k];
+    if (e.type === 'checkbox') {
+      e.checked = !!v;
+    } else {
+      e.value = v;
+    }
+  });
+  const endInput = $('[data-k="ed"]');
+  if (endInput) endInput.min = S.sd || '';
+  const dateHelp = $('#date-help');
+  if (dateHelp) dateHelp.textContent = S.ed
+    ? `시작일 ${S.sd || '미설정'}부터 마감일 ${S.ed}까지 표시합니다. 회독 플래너는 이 기간 동안 회독 주기를 반복합니다.`
+    : '시작일부터 날짜를 자동으로 채웁니다. 마감일을 비우면 설정한 속지 페이지 수만큼 회독 주기를 반복합니다.';
+  $('#lbl-cvo').textContent = S.cvo ?? 35;
+  $('#lbl-ino').textContent = S.ino ?? 14;
+  const cvPreset = GALLERY.find((g) => g.id === S.cvi);
+  const inPreset = GALLERY.find((g) => g.id === S.ini);
+  $('#cur-cv-name').textContent = cvPreset ? cvPreset.name : (String(S.cvi || '').startsWith('data:') ? '업로드 이미지' : '외부 URL 이미지');
+  $('#cur-in-name').textContent = inPreset ? inPreset.name : (String(S.ini || '').startsWith('data:') ? '업로드 이미지' : '외부 URL 이미지');
+  $('#url-cv').value = (S.cvi && !cvPreset && !String(S.cvi).startsWith('data:')) ? S.cvi : '';
+  $('#url-in').value = (S.ini && !inPreset && !String(S.ini).startsWith('data:')) ? S.ini : '';
+  $('#v0').classList.toggle('on', !S.v);
+  const diaryToggle = $('#diary-mode'); if (diaryToggle) diaryToggle.checked = !!S.diaryMode;
+  renderDiaryCustomizer();
+  $('#v1').classList.toggle('on', !!S.v);
+  renderGalleries();
+  updateRevisionSummary();
+}
+
+// 표지·속지 이미지 갤러리 렌더링
+function renderGalleries() {
+  const buildGal = (targetId, activeVal) => {
+    const el = $(targetId);
+    if (!el) return;
+    el.innerHTML = GALLERY.map((item) => {
+      const isAct = activeVal === item.id;
+      const bgStyle = item.uri
+        ? `background-image:${item.uri};background-size:${item.mode === 'repeat' ? '34px 34px' : 'contain'};background-repeat:${item.mode === 'repeat' ? 'repeat' : 'no-repeat'}`
+        : 'background:repeating-linear-gradient(45deg,#f3f4f6 0 6px,#e5e7eb 6px 12px)';
+      return `<button type="button" class="img-thumb${isAct ? ' active' : ''}" data-gal="${targetId}" data-id="${item.id}" style="${bgStyle}" title="${item.name}"><span>${item.name}</span></button>`;
+    }).join('');
+  };
+  buildGal('#gal-cv', S.cvi);
+  buildGal('#gal-in', S.ini);
+}
+
+// 배경 이미지 레이어 HTML 생성
+function getBgLayerHtml(imgVal, opacityPct, mode) {
+  if (!imgVal || imgVal === 'none') return '';
+  const op = Math.max(0, Math.min(100, Number(opacityPct))) / 100;
+  if (op <= 0) return '';
+
+  let bgImage = '';
+  const isImageData = /^data:image\/(?:png|jpe?g|webp|gif|svg\+xml);/i.test(imgVal);
+  const isHttpUrl = /^https?:\/\//i.test(imgVal);
+  const isCustomUrl = isImageData || isHttpUrl;
+  if (isCustomUrl) {
+    // style="..." 속성 안에 삽입되므로 작은따옴표로 감싸고, 따옴표·줄바꿈·& 를 이스케이프
+    const safeUrl = imgVal
+      .replace(/[\\"'\n\r\f]/g, (ch) => `\\${ch.charCodeAt(0).toString(16)} `)
+      .replace(/&/g, '&amp;');
+    bgImage = `url('${safeUrl}')`;
+  } else {
+    const found = GALLERY.find((g) => g.id === imgVal);
+    if (!found || !found.uri) return '';
+    bgImage = found.uri;
+  }
+
+  let size = 'cover';
+  let repeat = 'no-repeat';
+  let pos = 'center center';
+  if (mode === 'contain') {
+    size = '78% auto';
+  } else if (mode === 'repeat') {
+    size = isCustomUrl ? '42mm auto' : 'auto';
+    repeat = 'repeat';
+    pos = 'top left';
+  } else if (mode === 'sticker') {
+    size = '34mm auto';
+    pos = 'right 4mm bottom 4mm';
+  }
+
+  const bwCls = S.bw ? ' bw' : '';
+  return `<div class="bg-layer${bwCls}" style="opacity:${op};background-image:${bgImage};background-size:${size};background-repeat:${repeat};background-position:${pos}"></div>`;
+}
+
+// 열 목록 렌더링
+function cols() {
+  $('#cols').innerHTML = S.cols.map((c, i) => `
+    <div class="cr">
+      <input data-i="${i}" data-f="n" value="${esc(c.n)}" aria-label="열 이름">
+      <input data-i="${i}" data-f="w" type="number" step="0.1" min="0.2" value="${c.w}" aria-label="열 너비">
+      <select data-i="${i}" data-f="k" aria-label="칸 종류">
+        ${KS.map(([v, l]) => `<option value="${v}"${c.k === v ? ' selected' : ''}>${l}</option>`).join('')}
+      </select>
+      <button type="button" data-i="${i}" data-a="-1" title="위로 이동">↑</button>
+      <button type="button" data-i="${i}" data-a="1" title="아래로 이동">↓</button>
+      <button type="button" data-i="${i}" data-a="x" title="삭제">✕</button>
+    </div>
+  `).join('');
+}
+
+// 마크 위치 비율 반환
+function getPositions(cnt) {
+  if (cnt === 1) return [50];
+  if (cnt === 2) return [25, 75];
+  if (cnt === 3) return [20, 50, 80];
+  return [];
+}
+
+// 회독 일정: 입력한 단계 일수를 마감일까지 순환 반복
+function parseRevisionPattern(value = S.revPattern) {
+  const raw = String(value ?? '').trim();
+  if (!raw) return { valid: false, error: '회독 일수를 입력하세요.' };
+  if (!/^\d+(?:\s*[-,]\s*\d+){0,9}$/.test(raw)) {
+    return { valid: false, error: '숫자를 하이픈(-)으로 구분해 입력하세요. 예: 8-4-2-1' };
+  }
+  const phases = raw.split(/[-,]/).map(x => Number(x.trim()));
+  if (phases.some(n => !Number.isInteger(n) || n < 1 || n > 90)) {
+    return { valid: false, error: '각 단계는 1~90일 사이의 정수여야 합니다.' };
+  }
+  if (phases.length > 10) return { valid: false, error: '회독 단계는 최대 10개까지 설정할 수 있어요.' };
+  return { valid: true, phases, pattern: phases.join('-'), cycleDays: phases.reduce((a,b)=>a+b,0) };
+}
+function isoDateToUtc(value) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(value || ''))) return null;
+  const [y,m,d] = value.split('-').map(Number);
+  const date = new Date(Date.UTC(y,m-1,d));
+  if (date.getUTCFullYear() !== y || date.getUTCMonth() !== m-1 || date.getUTCDate() !== d) return null;
+  return date;
+}
+function formatIsoUtc(date) {
+  return `${date.getUTCFullYear()}-${String(date.getUTCMonth()+1).padStart(2,'0')}-${String(date.getUTCDate()).padStart(2,'0')}`;
+}
+function buildRevisionSchedule() {
+  const parsed = parseRevisionPattern();
+  if (!parsed.valid) return { valid:false, error:parsed.error, phases:[], rows:[], totalDays:0, cycleDays:0, fullCycles:0, partialDays:0 };
+
+  const startDate = isoDateToUtc(S.sd);
+  const endDate = S.ed ? isoDateToUtc(S.ed) : null;
+  if (S.sd && !startDate) return { valid:false, error:'시작 날짜를 확인해 주세요.', phases:parsed.phases, rows:[], totalDays:0, cycleDays:parsed.cycleDays, fullCycles:0, partialDays:0 };
+  if (S.ed && !startDate) return { valid:false, error:'마감일을 사용하려면 시작일도 입력해 주세요.', phases:parsed.phases, rows:[], totalDays:0, cycleDays:parsed.cycleDays, fullCycles:0, partialDays:0 };
+  if (S.ed && !endDate) return { valid:false, error:'마감 날짜를 확인해 주세요.', phases:parsed.phases, rows:[], totalDays:0, cycleDays:parsed.cycleDays, fullCycles:0, partialDays:0 };
+  if (startDate && endDate && endDate < startDate) return { valid:false, error:'마감일은 시작일과 같거나 이후여야 합니다.', phases:parsed.phases, rows:[], totalDays:0, cycleDays:parsed.cycleDays, fullCycles:0, partialDays:0 };
+
+  // 회독은 마감일까지 반복합니다. 마감일이 비어 있으면 사용자가 지정한
+  // '속지 페이지 수'를 기준으로 페이지를 채울 만큼 주기를 반복합니다.
+  // 따라서 8-4-2-1의 경우 8-1~8-8 → 4-1~4-4 → 2-1~2-2 → 1-1
+  // 다음에는 다시 8-1로 돌아가 설정된 분량 끝까지 이어집니다.
+  const layout = getSheetLayout();
+  const rowsPerPage = Math.max(1, effectiveTemplateRowCount(
+    'revision', S.rows, layout.pageW, layout.pageH
+  ));
+  const requestedPages = Math.round(clampNumber(S.sh, 1, 500, 24));
+  let totalDays = startDate && endDate
+    ? Math.floor((endDate.getTime() - startDate.getTime()) / 86400000) + 1
+    : rowsPerPage * requestedPages;
+  // 출력이 과도하게 커져 브라우저가 멈추지 않도록 최대 500페이지로 제한합니다.
+  const MAX_PRINT_PAGES = S.cv ? 499 : 500;
+  const MAX_SCHEDULE_DAYS = Math.min(3660, rowsPerPage * MAX_PRINT_PAGES);
+  const capped = totalDays > MAX_SCHEDULE_DAYS;
+  totalDays = Math.min(totalDays, MAX_SCHEDULE_DAYS);
+
+  const rows = [];
+  let cycleNo = 1, phaseIndex = 0, dayInPhase = 0;
+  for (let offset = 0; offset < totalDays; offset++) {
+    const duration = parsed.phases[phaseIndex];
+    dayInPhase++;
+    rows.push({
+      offset,
+      cycleNo,
+      phaseNo: phaseIndex + 1,
+      phaseDays: duration,
+      dayInPhase,
+      phaseLabel: `${phaseIndex + 1}단계`,
+      label: `${duration}-${dayInPhase}`,
+      displayLabel: `${duration}-${dayInPhase}`
+    });
+    if (dayInPhase >= duration) {
+      dayInPhase = 0;
+      phaseIndex++;
+      if (phaseIndex >= parsed.phases.length) {
+        phaseIndex = 0;
+        cycleNo++;
+      }
+    }
+  }
+  return {
+    valid:true, phases:parsed.phases, pattern:parsed.pattern, rows,
+    totalDays, cycleDays:parsed.cycleDays,
+    fullCycles:Math.floor(totalDays / parsed.cycleDays),
+    partialDays:totalDays % parsed.cycleDays,
+    cycleCount:Math.ceil(totalDays / parsed.cycleDays),
+    capped
+  };
+}
+function revisionEndDate() {
+  const schedule = buildRevisionSchedule();
+  if (!schedule.valid || !S.sd || !schedule.totalDays) return null;
+  if (S.ed) return schedule.capped ? formatIsoUtc(new Date(isoDateToUtc(S.sd).getTime() + (schedule.totalDays - 1) * 86400000)) : S.ed;
+  const start = isoDateToUtc(S.sd);
+  if (!start) return null;
+  return formatIsoUtc(new Date(start.getTime() + Math.max(0, schedule.totalDays - 1) * 86400000));
+}
+function updateRevisionSummary() {
+  const revisionInDiary = !!(S?.diaryMode && S.diaryRanges?.some(r => r.template === 'revision'));
+  const isRevision = S && (S.pre === 'revision' || revisionInDiary);
+  const panel = $('#revision-customizer');
+  if (panel) panel.hidden = !isRevision;
+  if (!isRevision) return;
+  const data = buildRevisionSchedule();
+  const sum = $('#revision-summary');
+  if (!sum) return;
+  if (!data.valid) {
+    sum.innerHTML = `<b style="color:#b42318">입력 확인: ${esc(data.error)}</b>`;
+    return;
+  }
+  const end = revisionEndDate();
+  const endText = end ? `${end} (${WEEKDAYS[new Date(end+'T00:00:00Z').getUTCDay()]}요일)` : '시작일을 선택하세요';
+  const cycleText = data.partialDays
+    ? `완료 주기 ${data.fullCycles}회 + 진행 중 ${data.partialDays}/${data.cycleDays}일`
+    : `완료 주기 ${data.fullCycles}회`;
+  const modeText = S.ed
+    ? `시작일부터 마감일까지 ${data.totalDays}일 연속 배치`
+    : `마감일 미설정 · 설정한 속지 ${Math.round(clampNumber(S.sh, 1, 500, 24))}쪽 분량에 맞춰 ${data.totalDays}일 회독 반복`;
+  sum.innerHTML = `<b>회독 주기: ${esc(data.pattern)}</b><br>${modeText}<br>${cycleText}<br>예상 마지막 날짜: <b>${esc(endText)}</b>${data.capped ? '<br><b style="color:#b42318">페이지 생성 한도(최대 500쪽 분량)까지만 표시합니다.</b>' : ''}`;
+}
+
+const CONTENT_OPTION_DEFS = {
+  monthly: [
+    ['pageTitle','상단 양식 제목·날짜 표시'], ['meta','월·목표 등 상단 입력 줄'],     ['focus','상단 월간 목표 3칸'], ['labels','항목 제목 글자'], ['monthlyBottom','하단 메모·마감·다음 달 칸']
+  ],
+  daily: [
+    ['pageTitle','상단 양식 제목·날짜 표시'], ['meta','날짜·목표 등 상단 입력 줄'],     ['focus','상단 오늘의 목표 3칸'], ['labels','항목 제목 글자'], ['dailySchedule','시간별 일정표'], ['dailyTodo','오늘 할 일 체크표'], ['dailyMemo','메모·하루 마무리 칸']
+  ],
+  sp1: [
+    ['pageTitle','상단 양식 제목·날짜 표시'], ['meta','날짜·과목 등 상단 입력 줄'],     ['focus','상단 목표·순공 시간 3칸'], ['tableHead','과목별 표의 제목 행'], ['labels','항목 제목 글자'], ['studyCore','오늘 이해한 내용·핵심 3가지 영역'], ['studyCoreTitle','이해한 내용·핵심 제목 글자'], ['studyReview','다시 볼 부분·다음 복습 칸'], ['studyReviewTitle','다시 볼 부분·복습 제목 글자']
+  ],
+  revision: [
+    ['pageTitle','상단 양식 제목·날짜 표시'], ['meta','과목·교재 등 상단 입력 줄'],     ['revisionMeta','회독 단계·주기 안내 칩'], ['tableHead','회독 표의 제목 행'], ['labels','항목 제목 글자'], ['revisionFooter','시작일·마감일·주기 진행 정보'], ['revisionNote','계획 변경·다음 회독 보완 메모']
+  ],
+  cornell: [
+    ['pageTitle','상단 양식 제목·날짜 표시'], ['meta','과목·강의·날짜 입력 줄'],     ['labels','항목 제목 글자'], ['cornellCue','핵심 키워드·질문 영역'], ['cornellNotes','강의 내용·필기 영역'], ['cornellSummary','내 말로 요약·복습 질문 영역']
+  ],
+  vocab: [
+    ['pageTitle','상단 양식 제목·날짜 표시'], ['meta','과목·암기 범위 입력 줄'],     ['vocabGuide','단어 암기 방법 안내 문구'], ['tableHead','단어장 표의 제목 행'], ['labels','항목 제목 글자'], ['vocabReview','헷갈리는 단어·개념 복습 칸']
+  ],
+  hb1: [
+    ['pageTitle','상단 양식 제목·날짜 표시'], ['meta','월·목표 등 상단 입력 줄'],     ['habitMeta','월간 목표·보상 문구'], ['tableHead','습관 표의 제목 행'], ['labels','항목 제목 글자'], ['habitBottom','잘 지킨 습관·다음 달 조정 칸']
+  ],
+  mn: [
+    ['pageTitle','상단 양식 제목·날짜 표시'], ['meta','월·예산 등 상단 입력 줄'],     ['focus','이번 달 예산·고정 지출·저축 목표 칸'], ['tableHead','수입·지출 표의 제목 행'], ['labels','항목 제목 글자'], ['budgetSummary','총수입·총지출·잔액 요약']
+  ],
+  assignment: [
+    ['pageTitle','상단 양식 제목·날짜 표시'], ['meta','기간·목표 등 상단 입력 줄'],     ['focus','우선순위·기간 목표 3칸'], ['tableHead','할 일 표의 제목 행'], ['labels','항목 제목 글자'], ['todoBottom','미완료 이월·메모 칸']
+  ],
+  gr: [
+    ['pageTitle','상단 양식 제목·날짜 표시'], ['meta','월·기억할 일 등 상단 입력 줄'],     ['journalMeta','이번 달 기억·기분 표시 문구'], ['tableHead','일기 표의 제목 행'], ['labels','항목 제목 글자'], ['journalSummary','기억하고 싶은 일 메모 칸']
+  ],
+  blank: [
+    ['pageTitle','상단 양식 제목·날짜 표시'], ['meta','주제·날짜 입력 줄'],     ['notesMeta','주제·핵심 키워드·출처 문구'], ['labels','항목 제목 글자'], ['notesFooter','요약·다음에 할 일 칸']
+  ]
+};
+function contentOptionEnabled(templateId, key) {
+  const settings = S.contentOptions && S.contentOptions[templateId];
+  return !settings || settings[key] !== false;
+}
+function renderContentOptions() {
+  const host = $('#content-options');
+  if (!host || !S) return;
+  const defs = CONTENT_OPTION_DEFS[S.pre] || [];
+  if (!defs.length) {
+    host.innerHTML = '<small>이 기본 양식에는 별도 표시 옵션이 없어요.</small>';
+    return;
+  }
+  host.innerHTML = defs.map(([key,label]) => `
+    <label class="content-option">
+      <input type="checkbox" data-content-option="${key}" ${contentOptionEnabled(S.pre,key) ? 'checked' : ''}>
+      <span>${esc(label)}</span>
+    </label>`).join('');
+}
+
+function effectiveTemplateRowCount(templateId, requested, pageW = S.pageW, pageH = S.pageH) {
+  const wanted = Math.round(clampNumber(requested, 1, 40, 10));
+  const width = clampNumber(pageW, 40, 210, 105);
+  const height = clampNumber(pageH, 40, 297, 148.5);
+  const scale = Math.max(.5, Math.min(1.25, Math.sqrt((width * height) / (105 * 148.5))));
+  const caps = {
+    sp1: { fixed:62, row:9.8 },
+    revision: { fixed:52, row:9.3 },
+    vocab: { fixed:42, row:8.5 },
+    mn: { fixed:46, row:7.2 },
+    assignment: { fixed:55, row:7.7 },
+    gr: { fixed:42, row:10.1 }
+  };
+  const config = caps[templateId];
+  if (!config) return wanted;
+
+  let fixed = config.fixed;
+  const options = S.contentOptions?.[templateId] || {};
+  // 숨긴 영역만큼 고정 높이를 줄이고, 실제 속지의 축척에 맞춰 같은 비율로 계산합니다.
+  if (templateId === 'sp1') {
+    if (options.focus === false) fixed -= 12;
+    if (options.studyCore === false && options.studyReview === false) fixed -= 28;
+    if (options.labels === false) fixed -= 3;
+  } else if (templateId === 'mn') {
+    if (options.focus === false) fixed -= 12;
+    if (options.budgetSummary === false) fixed -= 10;
+    if (options.labels === false) fixed -= 3;
+  } else if (templateId === 'assignment') {
+    if (options.focus === false) fixed -= 12;
+    if (options.todoBottom === false) fixed -= 21;
+    if (options.labels === false) fixed -= 3;
+  } else if (templateId === 'gr') {
+    if (options.journalMeta === false) fixed -= 3;
+    if (options.journalSummary === false) fixed -= 18;
+    if (options.labels === false) fixed -= 3;
+  } else if (templateId === 'revision') {
+    if (options.revisionMeta === false) fixed -= 4;
+    if (options.revisionFooter === false) fixed -= 3;
+    if (options.revisionNote === false) fixed -= 18;
+    if (options.labels === false) fixed -= 2;
+  } else if (templateId === 'vocab') {
+    if (options.vocabGuide === false) fixed -= 3;
+    if (options.vocabReview === false) fixed -= 18;
+    if (options.labels === false) fixed -= 2;
+  }
+
+  // 고정 영역(제목·목표·하단 메모·여백)은 작은 판형에서도 줄바꿈 때문에
+  // 글자 축척만큼 줄어들지 않습니다. 실제 mm 기준으로 여유를 두고 행 수를 제한합니다.
+  const scaledRow = config.row * scale;
+  const usable = Math.max(scaledRow, height - Math.max(0, fixed));
+  const capacity = Math.max(1, Math.floor(usable / scaledRow));
+  return Math.min(wanted, capacity);
+}
+
+function templatePageHtml(contentIdx, pageW = S.pageW, pageH = S.pageH) {
+  const C = (i, fallback) => esc((S.cols[i] && S.cols[i].n) || fallback);
+  const title = esc(S.t || 'PLANNER');
+  const dateAt = (i) => formatAutoDate(S.sd, i, S.df, S.ed);
+  const rowN = effectiveTemplateRowCount(S.pre, S.rows, pageW, pageH);
+  const line = (n=2) => Array.from({length:n},()=>'<div class="blankline"></div>').join('');
+  const metaFields = String(S.f || '').split(',').map(x=>x.trim()).filter(Boolean);
+  const head = (tag, sub='') => `<div class="tpl-head"><div><div class="tpl-kicker">${tag}</div><div class="tpl-title">${title}</div></div><div class="tpl-sub">${sub || esc(S.sd || '')}</div></div>${metaFields.length ? `<div class="tpl-meta">${metaFields.map(x=>`<span>${esc(x)} __________________</span>`).join('')}</div>` : ''}`;
+  const box = (label, n=2, cls='') => `<div class="tpl-box ${cls}"><div class="tpl-label">${label}</div>${line(n)}</div>`;
+  const check = '<span class="tpl-check"></span>';
+  const footer = `<div class="tpl-footnote"><span>${esc(S.ft || '')}</span><span>${S.pn ? S.p0 + contentIdx : ''}</span></div>`;
+  const focus = (items) => `<div class="tpl-focus-row">${items.map(([label, hint=''])=>`<div class="tpl-focus-box"><b>${label}</b><span>${hint || '________________________________'}</span></div>`).join('')}</div>`;
+  let h='';
+
+  switch(S.pre) {
+    case 'monthly': {
+      const dows=['월','화','수','목','금','토','일'];
+      const { year: my, month: mm, days: daysInMonth } = getMonthInfo(contentIdx);
+      const first=new Date(Date.UTC(my,mm-1,1));
+      const offset=(first.getUTCDay()+6)%7;
+      const calendarCells=Array.from({length:42},(_,i)=>{
+        const day=i-offset+1;
+        return `<div class="day ${i%7===5?'sat':i%7===6?'sun':''}">${day>=1&&day<=daysInMonth?`<strong>${day}</strong><span></span>`:''}</div>`;
+      }).join('');
+      h = `${head('MONTHLY OVERVIEW',`${my}.${String(mm).padStart(2,'0')}`)}${focus([['이번 달 가장 중요한 목표'],['꼭 기억할 날짜'],['미리 준비할 일']])}<div class="tpl-calendar">${dows.map(d=>`<div class="dow">${d}</div>`).join('')}${calendarCells}</div><div class="tpl-month-bottom">${box('이번 달 꼭 끝낼 일',2)}${box('마감 · 약속 · 일정',2)}${box('메모 / 다음 달로 넘길 일',2)}</div>`;
+      break;
+    }
+
+    case 'daily': {
+      const times=Array.from({length:17},(_,i)=>`${String(7+i).padStart(2,'0')}:00`);
+      h = `${head('DAILY PLANNER',dateAt(contentIdx) || '오늘 하루를 계획하고 실행하기')}${focus([['오늘의 1순위'],['꼭 끝낼 일'],['나를 위한 시간']])}<div class="tpl-daily-layout"><div class="tpl-box tpl-day-schedule"><div class="tpl-label">시간별 일정 · 실제 한 일도 간단히 기록</div><div class="tpl-timeline">${times.map(t=>`<div class="time">${t}</div><div class="slot"></div>`).join('')}</div></div><div class="tpl-daily-side"><div class="tpl-box tpl-task-box"><div class="tpl-label">오늘 할 일 · 끝나면 체크</div>${Array.from({length:7},(_,i)=>`<div class="tpl-task-line">${check}<span>${i+1}.</span><i></i></div>`).join('')}</div>${box('메모 / 연락 / 준비물',2)}${box('하루 마무리 · 내일 먼저 할 일',2)}</div></div>`;
+      break;
+    }
+
+    case 'sp1':
+      h = `${head('DAILY STUDY RECORD',dateAt(contentIdx) || '과목별 학습량과 실제 공부 기록')}${focus([['목표 순공 시간','____시간 ____분'],['실제 순공 시간','____시간 ____분'],['오늘 끝낼 분량']])}<div class="tpl-label tpl-section-label">과목별 학습 기록</div><table class="tpl-table tpl-study-table"><thead><tr><th style="width:13%">과목</th><th style="width:27%">교재 · 범위</th><th style="width:22%">목표 분량</th><th style="width:22%">실제 완료</th><th style="width:16%">확인</th></tr></thead><tbody>${Array.from({length:rowN},()=>`<tr><td></td><td></td><td></td><td></td><td>${check}</td></tr>`).join('')}</tbody></table><div class="tpl-study-bottom"><div class="tpl-box"><div class="tpl-label">오늘 이해한 내용 · 핵심 3가지</div>${line(3)}</div><div class="tpl-box"><div class="tpl-label">다시 볼 부분 · 다음 복습</div>${line(3)}</div></div>`;
+      break;
+
+    case 'revision': {
+      const schedule=buildRevisionSchedule();
+      const all=schedule.rows || []; const start=contentIdx*rowN; const items=all.slice(start,start+rowN);
+      const dateText = (r) => dateAt(r.offset) || '—';
+      const heading = 'REVISION TRACKER';
+      const phaseMeta = `<span>회독 순서 ${esc(schedule.pattern || '—')}</span><span>1주기 ${schedule.cycleDays || 0}일</span>`;
+      const bodyRows = items.length ? items.map(r=>`<tr><td>${esc(dateText(r))}</td><td class="tpl-revision-sequence"><b>${esc(r.displayLabel || r.label)}</b></td><td>____________</td><td>________________________</td><td>${check}</td></tr>`).join('') : `<tr><td colspan="5">회독 주기 입력을 확인해 주세요.</td></tr>`;
+      h = `${head(heading,'8-1부터 순서대로 기록하고 마지막 회독 뒤에는 다시 반복')}<div class="tpl-revision-meta">${phaseMeta}<span>주기 합계 ${schedule.cycleDays || 0}일</span><span>전체 ${schedule.totalDays || 0}일</span></div><table class="tpl-table tpl-revision-table"><thead><tr><th style="width:18%">날짜</th><th style="width:18%">회독 순번</th><th style="width:18%">과목</th><th style="width:34%">범위 · 페이지</th><th style="width:12%">완료</th></tr></thead><tbody>${bodyRows}</tbody></table><div class="tpl-revision-bottom"><span>시작일 ${esc(S.sd||'미설정')}</span><span>마감일 ${esc(S.ed||'미설정')}</span><span>${schedule.fullCycles ? `완료 ${schedule.fullCycles}주기` : '첫 주기 진행'}${schedule.partialDays ? ' · 다음 주기 진행 중' : ''} · ${start+1}–${Math.min(start+rowN,all.length)}일</span></div><div class="tpl-box tpl-revision-note"><div class="tpl-label">계획과 달라진 범위 · 다음 회독에 보완할 점</div>${line(2)}</div>`;
+      break;
+    }
+
+    case 'cornell':
+      h = `${head('CORNELL NOTE','강의 · 인강 · 독서 · 개념 정리') }<div class="tpl-cornell"><div class="cue"><div class="tpl-label">핵심 키워드 · 질문</div><div class="tpl-lines"></div></div><div class="notes"><div class="tpl-label">강의 내용 · 필기</div><div class="tpl-lines"></div></div><div class="summary"><div class="tpl-label">내 말로 요약 · 복습할 질문</div><div class="tpl-lines"></div></div></div>`;
+      break;
+
+    case 'vocab':
+      h = `${head('VOCABULARY & CONCEPTS','보고 덮고 떠올리며 암기하기')}<div class="tpl-vocab-guide"><span>① 단어·개념을 적기</span><span>② 뜻을 가리고 설명하기</span><span>③ 틀린 항목 다시 보기</span></div><table class="tpl-table tpl-vocab-table"><thead><tr><th style="width:22%">단어 · 개념</th><th style="width:29%">뜻 · 핵심 설명</th><th style="width:29%">예문 · 연상 · 공식</th><th style="width:20%">복습 체크</th></tr></thead><tbody>${Array.from({length:Math.max(1,Math.min(12,rowN))},()=>`<tr><td></td><td></td><td></td><td><span class="tpl-review-mark">1 ${check}</span><span class="tpl-review-mark">2 ${check}</span><span class="tpl-review-mark">3 ${check}</span></td></tr>`).join('')}</tbody></table><div class="tpl-box tpl-vocab-bottom"><div class="tpl-label">아직 헷갈리는 단어 · 개념 (다음 복습 때 먼저 보기)</div>${line(2)}</div>`;
+      break;
+
+    case 'hb1': {
+      const { year, month, days } = getMonthInfo(contentIdx);
+      const intro = `<div class="tpl-habit-intro"><span>월간 목표 __________________</span><span>이번 달 보상 __________________</span></div>`;
+      const legend = `<div class="tpl-habit-legend">${Array.from({length:5},(_,i)=>`<span><b>${i+1}.</b> ${C(i+1,`습관 ${i+1}`)}</span>`).join('')}</div>`;
+      if (pageW < 70 && pageH < 90) {
+        // A8처럼 폭이 좁은 속지는 31행 표 대신 7×5일력 칸으로 바꿔 잘림을 방지합니다.
+        const cells = Array.from({length:35},(_,i)=> i < days
+          ? `<div class="day"><b>${i+1}</b><div class="marks">${Array.from({length:5},()=>check).join('')}</div></div>`
+          : `<div class="day" aria-hidden="true"></div>`).join('');
+        h = `${head('MONTHLY HABIT TRACKER',`${year}.${String(month).padStart(2,'0')}`)}${intro}${legend}<div class="tpl-habit-calendar">${cells}</div><div class="tpl-habit-bottom"><span>이번 달 잘한 점 __________________</span><span>다음 달 바꿀 점 __________________</span></div>`;
+      } else if (pageH < 90) {
+        // 가로형 소형 판형은 날짜를 좌우 두 표로 나누어 31일이 아래로 밀리지 않게 합니다.
+        const makeHalf = (start, count) => `<table class="tpl-table tpl-habit-table"><thead><tr><th style="width:18%">일</th>${Array.from({length:5},(_,i)=>`<th>${i+1}</th>`).join('')}</tr></thead><tbody>${Array.from({length:count},(_,i)=>`<tr><td>${start+i}</td>${Array.from({length:5},()=>`<td>${check}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+        const leftCount = Math.ceil(days/2);
+        h = `${head('MONTHLY HABIT TRACKER',`${year}.${String(month).padStart(2,'0')}`)}${intro}${legend}<div class="tpl-habit-pair">${makeHalf(1,leftCount)}${makeHalf(leftCount+1,days-leftCount)}</div><div class="tpl-habit-bottom"><span>잘 지킨 습관 __________________</span><span>다음 달 조정할 습관 __________________</span></div>`;
+      } else {
+        h = `${head('MONTHLY HABIT TRACKER',`${year}.${String(month).padStart(2,'0')}`)}${intro}<table class="tpl-table tpl-habit-table"><thead><tr><th style="width:10%">날짜</th>${Array.from({length:5},(_,i)=>`<th>${C(i+1,`습관 ${i+1}`)}</th>`).join('')}</tr></thead><tbody>${Array.from({length:days},(_,i)=>`<tr><td>${i+1}</td>${Array.from({length:5},()=>`<td>${check}</td>`).join('')}</tr>`).join('')}<tr class="tpl-habit-total"><th>합계</th>${Array.from({length:5},()=>`<td>____ / ${days}</td>`).join('')}</tr></tbody></table><div class="tpl-habit-bottom"><span>잘 지킨 습관 __________________</span><span>다음 달 조정할 습관 __________________</span></div>`;
+      }
+      break;
+    }
+
+    case 'mn':
+      h = `${head('MONTHLY BUDGET','수입과 지출을 한눈에 관리하기')}${focus([['이번 달 예산','₩ __________________'],['고정 지출','₩ __________________'],['저축 목표','₩ __________________']])}<div class="tpl-label tpl-section-label">날짜별 수입 · 지출 내역 (내용 칸에 분류도 함께 적기)</div><table class="tpl-table tpl-ledger-table"><thead><tr><th style="width:15%">날짜</th><th style="width:35%">내용 · 분류</th><th style="width:16%">수입</th><th style="width:17%">지출</th><th style="width:17%">잔액</th></tr></thead><tbody>${Array.from({length:rowN},()=>'<tr><td></td><td></td><td></td><td></td><td></td></tr>').join('')}</tbody></table><div class="tpl-ledger-bottom"><div><b>총수입</b><span>₩ ______________</span></div><div><b>총지출</b><span>₩ ______________</span></div><div><b>예산 잔액</b><span>₩ ______________</span></div></div>`;
+      break;
+
+    case 'assignment': {
+      const compact = pageW < 80;
+      const priority = `<div class="tpl-todo-priority"><span>상 ${check}</span><span>중 ${check}</span><span>하 ${check}</span></div>`;
+      const rows = Array.from({length:rowN},()=> compact
+        ? `<tr><td>${check}</td><td><div class="tpl-todo-detail"><div class="task-line"></div><div class="due-line">기한 __________________</div></div></td><td>${priority}</td></tr>`
+        : `<tr><td>${check}</td><td></td><td></td><td>${priority}</td></tr>`).join('');
+      const table = compact
+        ? `<table class="tpl-table tpl-todo-table tpl-todo-compact"><thead><tr><th style="width:12%">완료</th><th style="width:56%">할 일 · 기한</th><th style="width:32%">중요도</th></tr></thead><tbody>${rows}</tbody></table>`
+        : `<table class="tpl-table tpl-todo-table"><thead><tr><th style="width:9%">완료</th><th style="width:44%">할 일</th><th style="width:20%">기한</th><th style="width:27%">중요도</th></tr></thead><tbody>${rows}</tbody></table>`;
+      h = `${head('TO-DO LIST','해야 할 일 · 마감일 · 우선순위 관리')}${focus([['가장 먼저 할 일'],['이번 기간의 목표'],['잊지 말아야 할 일']])}${table}<div class="tpl-todo-bottom"><div class="tpl-box"><div class="tpl-label">완료하지 못한 일 · 다음으로 이월</div>${line(2)}</div><div class="tpl-box"><div class="tpl-label">메모 · 준비할 것</div>${line(2)}</div></div>`;
+      break;
+    }
+
+    case 'gr':
+      h = `${head('ONE LINE A DAY','하루를 짧게 기록하는 데일리 로그')}<div class="tpl-journal-intro"><span>이번 달 기억하고 싶은 것 ____________________________</span><span>기분 표시: 맑음 / 보통 / 흐림</span></div><table class="tpl-table tpl-journal-table"><thead><tr><th style="width:17%">날짜</th><th style="width:68%">오늘의 한 줄 · 기억하고 싶은 순간</th><th style="width:15%">기분</th></tr></thead><tbody>${Array.from({length:rowN},(_,i)=>`<tr><td>${esc(dateAt(contentIdx*rowN+i))}</td><td></td><td>○ ○ ○</td></tr>`).join('')}</tbody></table><div class="tpl-box tpl-journal-bottom"><div class="tpl-label">이번 쪽에서 기억하고 싶은 일</div>${line(2)}</div>`;
+      break;
+
+    case 'blank':
+      h = `${head('FREE NOTES','회의 · 공부 · 아이디어 · 메모') }<div class="tpl-notes-key"><span>주제 / 핵심 키워드 __________________________</span><span>페이지 / 출처 __________</span></div><div class="tpl-notes-area"><div class="tpl-label">자유롭게 기록하기</div><div class="tpl-lines"></div></div><div class="tpl-notes-footer"><span>요약 __________________________________________</span><span>다음에 할 일 ________________________</span></div>`;
+      break;
+
+    default:
+      h = `${head('PLANNER','MAKE IT YOURS')}<table class="tpl-table"><thead><tr>${S.cols.map(c=>`<th>${esc(c.n)}</th>`).join('')}</tr></thead><tbody>${Array.from({length:rowN},()=>`<tr>${S.cols.map(()=>'<td></td>').join('')}</tr>`).join('')}</tbody></table>`;
+  }
+  const hiddenOptionClasses = (CONTENT_OPTION_DEFS[S.pre] || [])
+    .filter(([key]) => !contentOptionEnabled(S.pre, key))
+    .map(([key]) => `hide-opt-${key}`).join(' ');
+  return `<div class="tpl ${hiddenOptionClasses}">${h}${footer}</div>`;
+}
+
+// 단일 페이지 렌더링 (표지 / 뒷표지 / 속지)
+function renderPage(p1, totalP, isTop, pageW = S.pageW, pageH = S.pageH) {
+  const n = Math.max(1, S.rows | 0);
+  const g = S.cols.map((c) => `minmax(0,${c.w}fr)`).join(' ');
+  const effAc = S.bw ? '#111111' : S.ac;
+  const effLc = S.bw ? '#333333' : S.lc;
+  const gb = Array.from({ length: Math.max(0, S.ln - 1) }, (_, k) =>
+    `linear-gradient(var(--gl),var(--gl)) 0 ${(k + 1) * 100 / S.ln}%/100% var(--lw) no-repeat`
+  ).join(',') || 'none';
+  const gt = Math.max(0, +S.gt || 0);
+  const areaScale = Math.sqrt((pageW * pageH) / (105 * 148.5));
+  const sizeScale = Math.max(0.5, Math.min(1.25, areaScale));
+  const effFs = +(S.fs * sizeScale).toFixed(2);
+
+  const st = `--ac:${effAc};--lc:${effLc};--gl:color-mix(in srgb,${effLc} 35%,#fff);--lw:${S.lw}mm;--bw:${S.bo ? S.lw * 1.6 : 0}mm;--rd:${S.rd}mm;--gc:${g};--gb:${gb};--gt:${gt}mm;--page-scale:${sizeScale};font:${effFs}pt ${S.ff},sans-serif`;
+  const fl = String(S.f || '').split(',').map((s) => s.trim()).filter(Boolean).map((s) => `<span>${esc(s)}</span><i></i>`).join('');
+  const topCl = isTop ? ' top' : '';
+  const mk = getPositions(S.hk).map((p) => `<i class="sp" style="--p:${p}%"></i>`).join('');
+  const holes = getPositions(S.hl).map((p) => `<i class="hl" style="--p:${p}%"></i>`).join('');
+  const cvBg = getBgLayerHtml(S.cvi, S.cvo, S.cvm);
+  const inBg = getBgLayerHtml(S.ini, S.ino, S.inm);
+
+  if (S.cv) {
+    if (p1 === 1) {
+      return `<div class="pg cv${topCl}" style="${st}">${cvBg}${mk}${holes}<div class="in">${S.coverTitleOn ? `<h1>${esc(S.coverTitle || '')}</h1>` : ''}${S.coverSubtitle ? `<div class="cover-subtitle">${esc(S.coverSubtitle)}</div>` : ''}<div class="fl">${fl}</div></div></div>`;
+    }
+  }
+
+  const contentIdx = S.cv ? (p1 - 2) : (p1 - 1);
+  const diaryConfig = diaryTemplateConfigForPage(Math.max(0, contentIdx));
+  const pageTemplate = diaryConfig?.template || null;
+  if (pageTemplate) {
+    const original = S;
+    const preset = PRE[pageTemplate];
+    const pageState = { ...original, ...preset, pre: pageTemplate, cols: (preset.cols || []).map(([n,w,k]) => ({n,w,k})) };
+    // 다이어리 구간에 회독 양식을 넣은 경우, 프리셋의 기본값이
+    // 사용자가 입력한 맞춤 회독 주기(예: 15-8-4-2-1)를 덮어쓰지 않도록 보존합니다.
+    if (pageTemplate === 'revision') pageState.revPattern = original.revPattern ?? preset.revPattern ?? BASE.revPattern;
+    S = pageState;
+    let pageHtml = '';
+    const templateLocalIndex = diaryConfig ? diaryConfig.localIndex : Math.max(0, contentIdx);
+    try { pageHtml = templatePageHtml(templateLocalIndex, pageW, pageH); } finally { S = original; }
+    return `<div class="pg${S.fill ? ' fill' : ''}${topCl}" style="${st}">${inBg}${mk}${holes}<div class="in">${pageHtml}</div></div>`;
+  }
+  if (S.pre && !['default'].includes(S.pre)) {
+    return `<div class="pg${S.fill ? ' fill' : ''}${topCl}" style="${st}">${inBg}${mk}${holes}<div class="in">${templatePageHtml(Math.max(0, contentIdx), pageW, pageH)}</div></div>`;
+  }
+  let body = '';
+  const revision = (S.pre === 'revision') ? buildRevisionSchedule().rows : null;
+  for (let r = 0; r < n; r++) {
+    const rowGlobalIdx = contentIdx * n + r;
+    const revRow = revision ? revision[rowGlobalIdx] : null;
+    body += '<div class="r">' + S.cols.map((c, ci) => {
+      const k = c.k;
+      let v = '';
+      if (revision && revRow) {
+        if (ci === 0) v = esc(revRow.label);
+        else if (ci === 1) v = formatAutoDate(S.sd, revRow.offset, S.df, S.ed);
+        else if (ci === 2) v = revRow.rest ? '휴무' : ''; 
+        else if (ci === 3) v = '☐';
+        else if (k === 'c') v = '☐';
+      } else if (k === 'n') v = S.an ? (S.s0 + rowGlobalIdx) : '';
+      else if (k === 'd') v = formatAutoDate(S.sd, rowGlobalIdx, S.df, S.ed);
+      else if (k === 'c') v = '☐';
+      else if (k === 'h') v = '♡';
+      return `<span class="${k === 't' ? 't' : k === 'b' ? '' : 'c'}">${v}</span>`;
+    }).join('') + '</div>';
+  }
+
+  return `<div class="pg${S.fill ? ' fill' : ''}${topCl}" style="${st}">${inBg}${mk}${holes}<div class="in">
+    <div class="hd"><h1>${esc(S.t)}</h1>${fl ? `<div class="fl">${fl}</div>` : ''}</div>
+    <div class="tb"><div class="r th">${S.cols.map((c) => `<b>${esc(c.n)}</b>`).join('')}</div><div class="bd">${body}</div></div>
+    ${S.ft || S.pn ? `<div class="ft"><span>${esc(S.ft)}</span><span>${S.pn ? S.p0 + contentIdx : ''}</span></div>` : ''}
+  </div></div>`;
+}
+
+// A4 한 면의 다중 소책자 배치선 생성
+function renderSheetGuides(cols, rows, pageW, pageH, cutStyle) {
+  if (cutStyle === 'none') return '';
+  const usedW = cols * pageW;
+  const usedH = rows * pageH;
+  const left = Math.max(0, (210 - usedW) / 2);
+  const top = Math.max(0, (297 - usedH) / 2);
+  const right = Math.max(0, 210 - left - usedW);
+  const bottom = Math.max(0, 297 - top - usedH);
+  let html = '';
+  for (let c = 1; c < cols; c++) {
+    html += `<i class="cut-v st-${cutStyle}" style="left:${(left + c * pageW).toFixed(3)}mm;top:${top.toFixed(3)}mm;bottom:${bottom.toFixed(3)}mm"></i>`;
+  }
+  for (let r = 1; r < rows; r++) {
+    html += `<i class="cut-h st-${cutStyle}" style="top:${(top + r * pageH).toFixed(3)}mm;left:${left.toFixed(3)}mm;right:${right.toFixed(3)}mm"></i>`;
+  }
+  return html;
+}
+
+function getNupGrid(n, pageW = 105, pageH = 148.5) {
+  const count = Math.max(1, Number(n) || 4);
+  const targetAspect = 210 / 297;
+  let best = null;
+  for (let cols = 1; cols <= count; cols++) {
+    if (count % cols !== 0) continue;
+    const rows = count / cols;
+    const scale = Math.min(1, 210 / (cols * pageW), 297 / (rows * pageH));
+    const sheetAspect = (cols * pageW) / (rows * pageH);
+    const aspectError = Math.abs(Math.log(sheetAspect / targetAspect));
+    if (!best || scale > best.scale + 1e-9 ||
+        (Math.abs(scale - best.scale) <= 1e-9 && aspectError < best.aspectError - 1e-9) ||
+        (Math.abs(scale - best.scale) <= 1e-9 && Math.abs(aspectError - best.aspectError) <= 1e-9 && cols > best.cols)) {
+      best = { cols, rows, scale, aspectError };
+    }
+  }
+  return best ? [best.cols, best.rows] : [1, 1];
+}
+
+function getSheetLayout() {
+  const desiredW = clampNumber(S.pageW, 40, 210, 105);
+  const desiredH = clampNumber(S.pageH, 40, 297, 148.5);
+  const [cols, rows] = getNupGrid(S.nup || 4, desiredW, desiredH);
+  const scale = Math.min(1, 210 / (cols * desiredW), 297 / (rows * desiredH));
+  return {
+    cols, rows, scale,
+    desiredW, desiredH,
+    pageW: desiredW * scale,
+    pageH: desiredH * scale
+  };
+}
+
+function applySizePreset(id, auto = true) {
+  const preset = PAGE_PRESETS[id];
+  S.sizePreset = PAGE_PRESETS[id] ? id : 'custom';
+  if (preset) {
+    S.pageW = preset.w;
+    S.pageH = preset.h;
+  }
+  // A4 완성 속지는 A4 한 면에 한 장만 배치
+  if (id === 'a4') S.nup = 1;
+  S.pageW = clampNumber(S.pageW, 40, 210, 105);
+  S.pageH = clampNumber(S.pageH, 40, 297, 148.5);
+  const [layoutCols, layoutRows] = getNupGrid(S.nup || 4, S.pageW, S.pageH);
+  S.layoutCols = layoutCols;
+  S.layoutRows = layoutRows;
+  S.per = Number(S.nup) || layoutCols * layoutRows;
+}
+
+// A4 한 면에 여러 속지를 배치하는 모아찍기 렌더링은 아래 buildBooklet에서 처리합니다.
+
+// 속지 페이지를 통장처럼 겹치지 않고 순서대로 나란히 보여주는 화면
+function sideBySideView(bk) {
+  const pages = [];
+  for (let p = 1; p <= bk.totalP; p++) {
+    pages.push(`<div class="preview-item"><div class="preview-label">속지 ${p} / ${bk.totalP}</div><div class="preview-page">${renderPage(p, bk.totalP, false, bk.pageW, bk.pageH)}</div></div>`);
+  }
+  return `<div class="preview-pages" style="--preview-w:${bk.pageW}mm;--preview-h:${bk.pageH}mm">${pages.join('')}</div>`;
+}
+
+// 화면 갱신 및 상태 저장
+function draw() {
+  try {
+    updateRevisionSummary();
+    const bk = buildBooklet(), a = S.v;
+    $('#pr').innerHTML = bk.h;
+    $('#st').innerHTML = a ? bk.v : sideBySideView(bk);
+
+    if ($('#pm-modal').classList.contains('open')) {
+      renderPrintModal(bk);
+    }
+
+    const pw = (a ? 210 : bk.pageW * 2 + 8) * 3.78;
+    const available = Math.max(240, $('#pv').clientWidth - 36);
+    // 나란히 보기는 세로 전체를 스크롤하고, 가로 폭에 맞춰 두 페이지를 함께 축소
+    const fit = available / pw;
+    $('#st').style.zoom = Math.max(0.18, Math.min(a ? 1.2 : 1.4, fit));
+
+    const fmtMm = (n) => `${n.toFixed(1).replace(/\.0$/, '')}mm`;
+    const pageSize = `${fmtMm(bk.pageW)}×${fmtMm(bk.pageH)}`;
+    const scaled = bk.scale < 0.999;
+    $('#info').textContent = `${pageSize}${scaled ? ' (비율 유지 축소)' : ''} · 속지 ${bk.totalP}페이지 · A4 한 면 ${bk.cols}×${bk.rows}배치 · A4 ${bk.N}장 양면`;
+
+    $('#guide').innerHTML = `<b>인쇄 방법:</b> A4 ${bk.N}장을 <b>양면 인쇄(긴 쪽 넘김)</b>하세요. 한 면에 <b>${bk.cols}열 × ${bk.rows}행 = ${bk.copyCount}칸</b>이 배치됩니다. 각 칸의 앞뒤가 연속 페이지가 되도록 앞면은 홀수 쪽, 뒷면은 좌우 반전한 짝수 쪽으로 자동 배치합니다. 실제 속지 크기는 <b>${pageSize}</b>${scaled ? ` (선택한 ${fmtMm(bk.desiredW)}×${fmtMm(bk.desiredH)}에서 비율 유지 축소)` : ''}입니다. 용지는 A4, 배율 100%, 프린터 자체의 추가 모아찍기는 끄세요.`;
+    const layoutInfo = $('#layout-info');
+    if (layoutInfo) layoutInfo.textContent = `현재 배치: ${bk.cols}열 × ${bk.rows}행 · ${pageSize} · A4 좌우 여백 ${fmtMm(bk.marginX)} / 상하 여백 ${fmtMm(bk.marginY)} · 용지 활용 ${bk.utilization.toFixed(1)}% · 총 ${bk.N}장`;
+    const templateHelp = $('#template-help');
+    if (templateHelp) {
+      const safeRows = effectiveTemplateRowCount(S.pre, S.rows, bk.pageW, bk.pageH);
+      const revisionInDiary = !!(S.diaryMode && S.diaryRanges?.some(r => r.template === 'revision'));
+      if (S.pre === 'revision' || revisionInDiary) {
+        templateHelp.textContent = '회독 순서는 속지 나란히 보기에서 날짜순으로 확인하세요. 8-4-2-1은 8-1~8-8 → 4-1~4-4 → 2-1~2-2 → 1-1 순서로 진행하고 다시 8-1부터 반복합니다. A4 인쇄 배치 보기에서는 양면 인쇄용으로 페이지 위치가 재배열되어 화면상 번호 순서가 달라 보일 수 있지만, 각 속지의 실제 페이지 순서는 유지됩니다.';
+      } else {
+        templateHelp.textContent = safeRows < S.rows
+          ? `현재 판형에서 표가 잘리지 않도록 한 페이지에 최대 ${safeRows}행으로 자동 조정했어요. 더 많은 행이 필요하면 A5·A4 등 큰 판형을 선택하거나 기록 영역을 숨겨 공간을 확보해 주세요.`
+          : '양식마다 전용 레이아웃으로 표시됩니다. 아래에서 제목·기록 항목을 바꾸고, 줄 수와 칸 구성을 조정해 나만의 속지를 만드세요. 각 양식은 인쇄용 A4에 맞춰 자동 배치됩니다.';
+      }
+    }
+    $('[data-k="pageW"]').disabled = S.sizePreset !== 'custom';
+    $('[data-k="pageH"]').disabled = S.sizePreset !== 'custom';
+
+    scheduleSaveState();
+  } catch (err) {
+    console.error('렌더링 오류:', err);
+  }
+}
+
+// 인쇄 미리보기 모달 렌더링
+function renderPrintModal(bk) {
+  const data = bk || buildBooklet();
+  $('#pm-stage').innerHTML = data.v;
+  $('#pm-stage').style.zoom = +$('#pm-zoom').value || 0.65;
+  $('#pm-summary').textContent = `전체 ${data.totalP}페이지 · A4 ${data.N}장 양면 · 한 면 ${data.cols}×${data.rows}칸 · ${data.pageW.toFixed(1)}×${data.pageH.toFixed(1)}mm · 앞뒤 페이지 짝맞춤${data.scale < 0.999 ? ' · 비율 유지 축소' : ''} · ${S.bw ? '흑색 절약 모드' : '컬러 모드'}`;
+}
+
+// 입력 변경 이벤트
+$('#app').addEventListener('input', (e) => {
+  const t = e.target, k = t.dataset.k;
+  if (t.dataset.contentOption) {
+    const key = t.dataset.contentOption;
+    S.contentOptions = S.contentOptions && typeof S.contentOptions === 'object' ? S.contentOptions : {};
+    S.contentOptions[S.pre] = S.contentOptions[S.pre] && typeof S.contentOptions[S.pre] === 'object' ? S.contentOptions[S.pre] : {};
+    S.contentOptions[S.pre][key] = !!t.checked;
+    draw();
+    return;
+  }
+  if (t.id === 'diary-mode') {
+    S.diaryMode = t.checked ? 1 : 0;
+    renderDiaryCustomizer(); draw(); return;
+  }
+  if (t.dataset.diaryIndex !== undefined) {
+    const i = Number(t.dataset.diaryIndex), field = t.dataset.diaryField;
+    if (Number.isInteger(i) && i >= 0 && i < 7 && ['start','end','template'].includes(field)) {
+      S.diaryRanges = Array.from({length:7}, (_,j) => S.diaryRanges?.[j] || {start:'',end:'',template:'monthly'});
+      S.diaryRanges[i][field] = field === 'template' ? t.value : (t.value === '' ? '' : clampNumber(t.value,1,500,1));
+      if (field !== 'template' && t.value !== '') t.value = S.diaryRanges[i][field];
+      draw();
+    }
+    return;
+  }
+  if (k) {
+    S[k] = t.type === 'checkbox'
+      ? t.checked
+      : (t.type === 'number' || t.type === 'range' || t.dataset.n)
+        ? +t.value
+        : t.value;
+    if (k === 'sd' || k === 'ed') {
+      const startInput = $('[data-k="sd"]');
+      const endInput = $('[data-k="ed"]');
+      if (endInput) endInput.min = S.sd || '';
+      if (S.sd && S.ed && S.ed < S.sd) {
+        S.ed = '';
+        if (endInput) endInput.value = '';
+        const help = $('#date-help');
+        if (help) help.textContent = '마감일은 시작일과 같거나 이후여야 해서 기존 마감일을 비웠어요.';
+      } else {
+        const help = $('#date-help');
+        if (help) help.textContent = S.ed
+          ? `시작일 ${S.sd || '미설정'}부터 마감일 ${S.ed}까지 표시합니다. 회독 플래너는 이 기간 동안 회독 주기를 반복합니다.`
+          : '시작일부터 날짜를 자동으로 채웁니다. 마감일을 비우면 설정한 속지 페이지 수만큼 회독 주기를 반복합니다.';
+      }
+    }
+    const limits = { sh: [1, 500], rows: [1, 40], s0: [0, 999999], p0: [1, 999999], cvo: [0, 100], ino: [0, 100] };
+    if (limits[k]) {
+      const [min, max] = limits[k];
+      S[k] = clampNumber(S[k], min, max, min);
+      if (t.type === 'number') t.value = S[k];
+    }
+    if (k === 'sizePreset') {
+      applySizePreset(S.sizePreset, true);
+      sync();
+    } else if (k === 'pageW' || k === 'pageH') {
+      S.sizePreset = 'custom';
+      S.pageW = clampNumber(S.pageW, 40, 210, 105);
+      S.pageH = clampNumber(S.pageH, 40, 297, 148.5);
+      t.value = S[k];
+      applySizePreset('custom', false);
+      sync();
+    } else if (k === 'nup') {
+      S.nup = Number(S.nup) || 4;
+    }
+    if (k === 'cvo') $('#lbl-cvo').textContent = S.cvo;
+    if (k === 'ino') $('#lbl-ino').textContent = S.ino;
+    draw();
+  } else if (t.id === 'url-cv' || t.id === 'url-in') {
+    applyImageUrlDebounced(t);
+  } else if (t.dataset.f) {
+    const c = S.cols[+t.dataset.i], f = t.dataset.f;
+    c[f] = f === 'w' ? clampNumber(t.value, 0.2, 10, 1) : t.value;
+    if (f === 'w') t.value = c[f];
+    draw();
+  } else if (t.id === 'pre') {
+    load(t.value);
+  }
+});
+
+// 이미지 저장소: 이미지 데이터는 localStorage 대신 IndexedDB에 보관
+const IMAGE_DB_NAME = 'pb4_image_store';
+const IMAGE_DB_STORE = 'images';
+let imageDbPromise;
+let saveTimer;
+let saveVersion = 0;
+const lastStoredImageData = { cvi: null, ini: null };
+function openImageDb() {
+  if (!('indexedDB' in window)) return Promise.reject(new Error('이 브라우저는 이미지 저장소를 지원하지 않습니다.'));
+  if (!imageDbPromise) imageDbPromise = new Promise((resolve, reject) => {
+    const req = indexedDB.open(IMAGE_DB_NAME, 1);
+    req.onupgradeneeded = () => {
+      if (!req.result.objectStoreNames.contains(IMAGE_DB_STORE)) {
+        req.result.createObjectStore(IMAGE_DB_STORE);
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error || new Error('이미지 저장소를 열지 못했습니다.'));
+  });
+  return imageDbPromise;
+}
+function imageDbAction(mode, key, value) {
+  return openImageDb().then(db => new Promise((resolve, reject) => {
+    const tx = db.transaction(IMAGE_DB_STORE, 'readwrite');
+    const store = tx.objectStore(IMAGE_DB_STORE);
+    let req;
+    if (mode === 'put') req = store.put(value, key);
+    else if (mode === 'get') req = store.get(key);
+    else req = store.delete(key);
+    tx.oncomplete = () => resolve(req && mode === 'get' ? req.result : true);
+    tx.onerror = () => reject(tx.error || new Error('이미지 저장 작업에 실패했습니다.'));
+    tx.onabort = () => reject(tx.error || new Error('이미지 저장 작업이 취소됐습니다.'));
+  }));
+}
+function setImageStatus(keyField, message, type = '') {
+  const el = $(keyField === 'cvi' ? '#image-status-cv' : '#image-status-in');
+  if (!el) return;
+  el.textContent = message;
+  el.className = `image-status${type ? ' ' + type : ''}`;
+}
+const urlTimers = {};
+function applyImageUrlDebounced(input) {
+  const isCv = input.id === 'url-cv';
+  const field = isCv ? 'cvi' : 'ini';
+  clearTimeout(urlTimers[field]);
+  urlTimers[field] = setTimeout(() => {
+    const val = input.value.trim();
+    if (!val) {
+      // 주소칸을 비우면 URL 이미지만 해제하고 갤러리·업로드 이미지는 그대로 둡니다.
+      setImageStatus(field, '');
+      if (/^https?:\/\//i.test(String(S[field] || ''))) { S[field] = 'none'; sync(); draw(); }
+      return;
+    }
+    if (!/^https?:\/\/\S+$/i.test(val)) {
+      setImageStatus(field, '이미지 주소는 http:// 또는 https:// 로 시작해야 해요.', 'error');
+      return;
+    }
+    S[field] = val;
+    if (isCv && !S.cvo) S.cvo = 40;
+    if (!isCv && !S.ino) S.ino = 15;
+    setImageStatus(field, '');
+    sync();
+    draw();
+  }, 500);
+}
+function compressImage(file) {
+  return new Promise((resolve, reject) => {
+    const finish = (bitmap) => {
+      try {
+        const maxSide = 1800;
+        const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+        canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+        const ctx = canvas.getContext('2d');
+        if (!ctx) throw new Error('이미지를 처리할 수 없습니다.');
+        ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        if (bitmap.close) bitmap.close();
+        let data;
+        try { data = canvas.toDataURL('image/webp', 0.84); } catch (_) {}
+        if (!data || !data.startsWith('data:image/webp')) data = canvas.toDataURL('image/jpeg', 0.86);
+        if (!data || data.length < 100) throw new Error('이미지 변환에 실패했습니다.');
+        resolve(data);
+      } catch (err) { reject(err); }
+    };
+    if ('createImageBitmap' in window) {
+      createImageBitmap(file).then(finish).catch(() => readFallback());
+    } else readFallback();
+    function readFallback() {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('파일을 읽지 못했습니다. 다른 이미지 파일을 선택해 주세요.'));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error('이미지 파일이 손상됐거나 지원하지 않는 형식입니다.'));
+        img.onload = () => finish(img);
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    }
+  });
+}
+function scheduleSaveState() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(saveState, 350);
+}
+async function saveState() {
+  const version = ++saveVersion;
+  const snapshot = JSON.parse(JSON.stringify(S));
+  const stored = { ...snapshot };
+  try {
+    for (const field of ['cvi', 'ini']) {
+      const value = snapshot[field];
+      if (typeof value === 'string' && value.startsWith('data:image/')) {
+        const key = field === 'cvi' ? 'cover' : 'inside';
+        if (lastStoredImageData[field] !== value) {
+          await imageDbAction('put', key, value);
+          lastStoredImageData[field] = value;
+        }
+        stored[field] = `idb:${key}`;
+      } else if (lastStoredImageData[field] !== null) {
+        await imageDbAction('delete', field === 'cvi' ? 'cover' : 'inside');
+        lastStoredImageData[field] = null;
+      }
+    }
+    if (version !== saveVersion) return;
+    localStorage.setItem('pb4_state', JSON.stringify(stored));
+  } catch (err) {
+    if (version !== saveVersion) return;
+    // IndexedDB를 쓸 수 없는 환경에서는 압축된 이미지 자체를 저장하는 예비 경로
+    try {
+      localStorage.setItem('pb4_state', JSON.stringify(snapshot));
+    } catch (fallbackErr) {
+      setImageStatus('cvi', '저장 공간이 부족해 이미지가 새로고침 후 유지되지 않을 수 있어요.', 'error');
+      setImageStatus('ini', '저장 공간이 부족해 이미지가 새로고침 후 유지되지 않을 수 있어요.', 'error');
+      console.warn('상태 저장 실패:', fallbackErr);
+    }
+  }
+}
+async function restoreSavedImages(state) {
+  for (const field of ['cvi', 'ini']) {
+    const value = state[field];
+    if (typeof value === 'string' && value.startsWith('idb:')) {
+      try {
+        const data = await imageDbAction('get', value.slice(4));
+        state[field] = data || 'none';
+        if (data) lastStoredImageData[field] = data;
+      } catch (err) {
+        state[field] = 'none';
+        setImageStatus(field, '저장된 이미지를 불러오지 못했어요. 이미지를 다시 선택해 주세요.', 'error');
+      }
+    }
+  }
+  return state;
+}
+function bindImageUpload(inputId, keyField, defaultOpacity) {
+  const inp = $(inputId);
+  if (!inp) return;
+  inp.addEventListener('change', async (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    if (!file.type || !file.type.startsWith('image/')) {
+      setImageStatus(keyField, '이미지 파일만 업로드할 수 있어요.', 'error');
+      inp.value = '';
+      return;
+    }
+    if (file.size > 20 * 1024 * 1024) {
+      setImageStatus(keyField, '파일이 너무 커요. 20MB 이하의 이미지를 선택해 주세요.', 'error');
+      inp.value = '';
+      return;
+    }
+    setImageStatus(keyField, '이미지를 불러오는 중…');
+    try {
+      const data = await compressImage(file);
+      S[keyField] = data;
+      if (keyField === 'cvi' && (!S.cvo || S.cvo === 0)) S.cvo = defaultOpacity;
+      if (keyField === 'ini' && (!S.ino || S.ino === 0)) S.ino = defaultOpacity;
+      sync();
+      draw();
+      await saveState();
+      setImageStatus(keyField, `이미지가 적용됐어요. (${Math.round(data.length / 1024)}KB, 자동 저장)`, 'success');
+    } catch (err) {
+      console.error('이미지 업로드 오류:', err);
+      setImageStatus(keyField, err.message || '이미지를 적용하지 못했습니다.', 'error');
+    } finally {
+      inp.value = '';
+    }
+  });
+}
+bindImageUpload('#up-cv', 'cvi', 40);
+bindImageUpload('#up-in', 'ini', 15);
+
+// 버튼 클릭 이벤트 위임
+$('#app').addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.contentHideall) {
+    const defs = CONTENT_OPTION_DEFS[S.pre] || [];
+    S.contentOptions = S.contentOptions && typeof S.contentOptions === 'object' ? S.contentOptions : {};
+    S.contentOptions[S.pre] = S.contentOptions[S.pre] && typeof S.contentOptions[S.pre] === 'object' ? S.contentOptions[S.pre] : {};
+    defs.forEach(([key]) => { S.contentOptions[S.pre][key] = false; });
+    renderContentOptions();
+    draw();
+    return;
+  }
+  if (b.dataset.contentReset) {
+    if (S.contentOptions) delete S.contentOptions[S.pre];
+    renderContentOptions();
+    draw();
+    return;
+  }
+  if (b.dataset.revExample) {
+    S.revPattern = b.dataset.revExample;
+    const patternInput = $('[data-k="revPattern"]');
+    if (patternInput) patternInput.value = S.revPattern;
+    draw();
+    return;
+  }
+  if (b.id === 'tab-cv' || b.id === 'tab-in') {
+    const isCv = b.id === 'tab-cv';
+    $('#tab-cv').classList.toggle('active', isCv);
+    $('#tab-in').classList.toggle('active', !isCv);
+    $('#tab-cv').setAttribute('aria-selected', String(isCv));
+    $('#tab-in').setAttribute('aria-selected', String(!isCv));
+    $('#panel-cv').classList.toggle('hidden', !isCv);
+    $('#panel-in').classList.toggle('hidden', isCv);
+  } else if (b.dataset.gal) {
+    const isCv = b.dataset.gal === '#gal-cv';
+    const pickedId = b.dataset.id;
+    const presetItem = GALLERY.find((g) => g.id === pickedId);
+    if (isCv) {
+      S.cvi = pickedId;
+      if (presetItem && presetItem.mode) S.cvm = presetItem.mode;
+      if (pickedId !== 'none' && (!S.cvo || S.cvo === 0)) S.cvo = 40;
+    } else {
+      S.ini = pickedId;
+      if (presetItem && presetItem.mode) S.inm = presetItem.mode;
+      if (pickedId !== 'none' && (!S.ino || S.ino === 0)) S.ino = 15;
+    }
+    sync();
+    draw();
+  } else if (b.id === 'clr-cv') {
+    imageDbAction('delete', 'cover').catch(() => {});
+    lastStoredImageData.cvi = null;
+    setImageStatus('cvi', '이미지가 초기화됐어요.', 'success');
+    S.cvi = 'none';
+    $('#url-cv').value = '';
+    sync();
+    draw();
+  } else if (b.id === 'clr-in') {
+    imageDbAction('delete', 'inside').catch(() => {});
+    lastStoredImageData.ini = null;
+    setImageStatus('ini', '이미지가 초기화됐어요.', 'success');
+    S.ini = 'none';
+    $('#url-in').value = '';
+    sync();
+    draw();
+  } else if (b.id === 'auto-layout') {
+    // 버튼을 누르면 숫자만 갱신하지 않고, 실제 인쇄될 A4 앞·뒷면 배치를 엽니다.
+    S.v = 1;
+    sync();
+    draw();
+    const data = buildBooklet();
+    const zoom = window.innerWidth < 760 ? 0.45 : 0.65;
+    $('#pm-zoom').value = String(zoom);
+    renderPrintModal(data);
+    $('#pm-modal').classList.add('open');
+    $('#pm-stage').scrollTop = 0;
+  } else if (b.id === 'add') {
+    if (S.cols.length >= 10) {
+      alert('열은 최대 10개까지 추가할 수 있어요.');
+      return;
+    }
+    S.cols.push({ n: '새 열', w: 1.5, k: 't' });
+    cols();
+    draw();
+  } else if (b.dataset.a) {
+    const i = +b.dataset.i, a = b.dataset.a;
+    if (a === 'x') {
+      if (S.cols.length > 1) S.cols.splice(i, 1);
+    } else {
+      const j = i + +a;
+      if (j >= 0 && j < S.cols.length) {
+        [S.cols[i], S.cols[j]] = [S.cols[j], S.cols[i]];
+      }
+    }
+    cols();
+    draw();
+  } else if (b.id === 'v0' || b.id === 'v1') {
+    S.v = +(b.id === 'v1');
+    sync();
+    draw();
+  }
+  if (b.id === 'pm-open') {
+    const zoom = window.innerWidth < 760 ? 0.45 : 0.65;
+    $('#pm-zoom').value = String(zoom);
+    renderPrintModal();
+    $('#pm-modal').classList.add('open');
+  } else if (b.id === 'pb') {
+    window.print();
+  }
+});
+
+// 인쇄 미리보기 모달 컨트롤
+$('#pm-close').addEventListener('click', () => {
+  $('#pm-modal').classList.remove('open');
+});
+$('#pm-zoom').addEventListener('change', () => {
+  $('#pm-stage').style.zoom = +$('#pm-zoom').value || 0.65;
+});
+$('#pm-print').addEventListener('click', () => {
+  window.print();
+});
+
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && $('#pm-modal').classList.contains('open')) {
+    $('#pm-modal').classList.remove('open');
+    return;
+  }
+  if (e.target.closest('input,select')) return;
+});
+
+let resizeTimer;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(draw, 150);
+});
+
+// 초기 상태 복원 또는 기본 프리셋 로드
+$('#pre').innerHTML = Object.entries(PRE).map(([k, p]) => `<option value="${k}">${p.l}</option>`).join('');
+function clampNumber(value, min, max, fallback) {
+  const n = Number(value);
+  return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;
+}
+
+function buildBooklet() {
+  const layout = getSheetLayout();
+  const { cols, rows, pageW, pageH, scale, desiredW, desiredH } = layout;
+  const revision = (S.pre === 'revision') ? buildRevisionSchedule() : null;
+  const revisionRowsPerPage = revision ? effectiveTemplateRowCount(S.pre, S.rows, pageW, pageH) : 1;
+  const contentCount = revision ? Math.max(1, Math.ceil(revision.rows.length / revisionRowsPerPage)) : (clampNumber(S.sh, 1, 500, 24) | 0);
+  const totalP = contentCount + (S.cv ? 1 : 0);
+  const perSide = cols * rows;
+  const pagesPerSheet = perSide * 2;
+  const sheets = Math.ceil(totalP / pagesPerSheet);
+  const cutClass = S.cut === 'solid' ? ' cut-solid' : S.cut === 'dashed' ? ' cut-dashed' : '';
+  const guides = renderSheetGuides(cols, rows, pageW, pageH, S.cut);
+  const sheetStyle = `--cols:${cols};--grid-rows:${rows};--page-w:${pageW}mm;--page-h:${pageH}mm`;
+  const blank = '<div class="pg" style="background:#fff"><div class="in"></div></div>';
+  const previewCell = (html, label) => html.replace(/<div class="pg([^"]*)"/, (_m, cls) => `<div class="pg${cls}" data-preview-label="${label}"`);
+  let h = '', v = '';
+
+  // 각 재단 칸이 양면 인쇄 후 한 장의 작은 속지가 되도록 페이지를 짝지읍니다.
+  // 앞면은 1,3,5,7... 순서이며, 뒷면은 긴 쪽 넘김에 맞춰 각 행의 좌우 칸을 반전합니다.
+  for (let sheet = 0; sheet < sheets; sheet++) {
+    const frontCells = Array(perSide).fill(blank);
+    const backCells = Array(perSide).fill(blank);
+    const frontLabels = Array(perSide).fill('빈칸');
+    const backLabels = Array(perSide).fill('빈칸');
+    let hasBackPage = false;
+
+    for (let slot = 0; slot < perSide; slot++) {
+      const frontPage = sheet * pagesPerSheet + slot * 2 + 1;
+      const backPage = frontPage + 1;
+      if (frontPage <= totalP) {
+        frontCells[slot] = renderPage(frontPage, totalP, false, pageW, pageH);
+        frontLabels[slot] = `P${frontPage}`;
+      }
+
+      const row = Math.floor(slot / cols);
+      const col = slot % cols;
+      const mirroredBackSlot = row * cols + (cols - 1 - col);
+      if (backPage <= totalP) {
+        backCells[mirroredBackSlot] = renderPage(backPage, totalP, false, pageW, pageH);
+        backLabels[mirroredBackSlot] = `P${backPage}`;
+        hasBackPage = true;
+      }
+    }
+
+    const front = `<div class="sh${cutClass}" style="${sheetStyle}">${guides}${frontCells.join('')}</div>`;
+    const back = `<div class="sh${cutClass}" style="${sheetStyle}">${guides}${backCells.join('')}</div>`;
+    const frontPreview = `<div class="sh preview-sheet${cutClass}" style="${sheetStyle}">${guides}${frontCells.map((cell, i) => previewCell(cell, frontLabels[i])).join('')}</div>`;
+    const backPreview = `<div class="sh preview-sheet${cutClass}" style="${sheetStyle}">${guides}${backCells.map((cell, i) => previewCell(cell, backLabels[i])).join('')}</div>`;
+    h += front + back;
+    v += `<div class="cp">A4 ${sheet + 1}장 · 앞면 · ${cols}×${rows}칸</div>${frontPreview}`;
+    if (hasBackPage) {
+      v += `<div class="cp">A4 ${sheet + 1}장 · 뒷면 · 긴 쪽 넘김용 좌우 반전</div>${backPreview}`;
+    }
+  }
+
+  const leaves = Array.from({ length: Math.ceil(totalP / 2) }, (_, i) => ({ front: i * 2 + 1, back: i * 2 + 2 }));
+  const usedW = cols * pageW;
+  const usedH = rows * pageH;
+  const marginX = Math.max(0, (210 - usedW) / 2);
+  const marginY = Math.max(0, (297 - usedH) / 2);
+  const utilization = Math.min(100, (usedW * usedH) / (210 * 297) * 100);
+  const blankSlots = Math.max(0, sheets * pagesPerSheet - totalP);
+  return { h, v, totalP, leaves, N: sheets, perCount: perSide, copyCount: perSide, cols, rows, pageW, pageH, desiredW, desiredH, scale, usedW, usedH, marginX, marginY, utilization, blankSlots, pagesPerSheet };
+}
+
+(async function initApp() {
+  let saved;
+  try { saved = JSON.parse(localStorage.getItem('pb4_state')); } catch (e) { console.warn('저장된 설정을 읽지 못했습니다.', e); }
+  if (saved && Array.isArray(saved.cols) && saved.cols.length) {
+    S = { ...BASE, ...saved, pre: (saved.pre === 'revisionCustom' ? 'revision' : (PRE[saved.pre] ? saved.pre : 'sp1')) };
+    if (S.contentOptions?.revisionCustom && !S.contentOptions?.revision) S.contentOptions.revision = { ...S.contentOptions.revisionCustom };
+    if (S.contentOptions?.revisionCustom) delete S.contentOptions.revisionCustom;
+    S.contentOptions = S.contentOptions && typeof S.contentOptions === 'object' && !Array.isArray(S.contentOptions)
+      ? S.contentOptions : {};
+    S.diaryRanges = Array.from({length:7}, (_,i) => {
+      const r = S.diaryRanges?.[i] || {};
+      const start = r.start === '' || r.start == null ? '' : clampNumber(r.start, 1, 500, '');
+      const end = r.end === '' || r.end == null ? '' : clampNumber(r.end, 1, 500, '');
+      return {
+        start: start === '' ? '' : Math.round(start),
+        end: end === '' ? '' : Math.round(end),
+        template: PRE[r.template === 'revisionCustom' ? 'revision' : r.template] ? (r.template === 'revisionCustom' ? 'revision' : r.template) : 'monthly'
+      };
+    });
+    S.v = false; // 기본 미리보기는 속지를 나란히 표시
+    S.rows = clampNumber(S.rows, 1, 40, BASE.rows);
+    S.sh = clampNumber(S.sh, 1, 500, BASE.sh);
+    const allowedNup = [1, 2, 4, 6, 8, 9, 16];
+    S.nup = allowedNup.includes(Number(S.nup)) ? Number(S.nup) : BASE.nup;
+    S.pageW = clampNumber(S.pageW, 40, 210, BASE.pageW);
+    S.pageH = clampNumber(S.pageH, 40, 297, BASE.pageH);
+    S.sizePreset = (S.sizePreset === 'custom' || PAGE_PRESETS[S.sizePreset]) ? S.sizePreset : BASE.sizePreset;
+    if (!isoDateToUtc(S.sd)) S.sd = todayISO;
+    if (S.ed && (!isoDateToUtc(S.ed) || S.ed < S.sd)) S.ed = '';
+    S.revPattern = typeof S.revPattern === 'string' ? S.revPattern.slice(0, 40) : BASE.revPattern;
+    S.cols = S.cols.slice(0, 10).map(c => ({
+      n: String(c?.n ?? '').slice(0, 40),
+      w: clampNumber(c?.w, 0.2, 10, 1),
+      k: KS.some(([v]) => v === c?.k) ? c.k : 't'
+    }));
+    if (!S.cols.length) S.cols = BASE.cols.map(c => ({ ...c }));
+    // 구버전의 per(1~4) 설정을 새 판형/배치 구조로 이전
+    if (!saved.sizePreset) {
+      const legacyPer = clampNumber(saved.per, 1, 4, 2);
+      if (legacyPer === 1) Object.assign(S, { sizePreset: 'a5', pageW: 210, pageH: 148.5, layoutCols: 1, layoutRows: 1 });
+      else if (legacyPer === 2) Object.assign(S, { sizePreset: 'a6', pageW: 105, pageH: 148.5, layoutCols: 2, layoutRows: 1 });
+      else if (legacyPer === 3) Object.assign(S, { sizePreset: 'custom', pageW: 70, pageH: 148.5, layoutCols: 3, layoutRows: 1 });
+      else Object.assign(S, { sizePreset: 'custom', pageW: 52.5, pageH: 148.5, layoutCols: 4, layoutRows: 1 });
+    }
+    applySizePreset(S.sizePreset || 'a6', false);
+    S = await restoreSavedImages(S);
+    sync();
+    cols();
+    draw();
+  } else {
+    load('sp1');
+  }
+})();
+</script>
+</body>
+</html>
