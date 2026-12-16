@@ -1,0 +1,1368 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>공시생 하루 루틴</title>
+<style>
+  :root {
+    --bg: #FBF8FF;
+    --surface: #FFFFFF;
+    --surface-soft: #F3EEFF;
+    --surface-hover: #EAE1FF;
+    --text: #2E273B;
+    --text-muted: #7C7290;
+    --border: #E7DDF8;
+    --accent: #8B6EFF;
+    --accent-deep: #6F4EF2;
+    --accent-soft: #ECE6FF;
+    --mint: #38B89A;
+    --mint-soft: #DFF7F0;
+    --butter: #F6B93B;
+    --butter-soft: #FFF4D6;
+    --coral: #FF7B7B;
+    --coral-soft: #FFE6E6;
+    --sky: #4DA6FF;
+    --sky-soft: #E3F1FF;
+    --shadow: 0 8px 24px rgba(84, 60, 140, 0.08);
+    --radius-lg: 22px;
+    --radius-md: 16px;
+    --radius-sm: 12px;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #17151F;
+      --surface: #221F2D;
+      --surface-soft: #2C273A;
+      --surface-hover: #363047;
+      --text: #F4F0FC;
+      --text-muted: #ABA2C0;
+      --border: #3B344E;
+      --accent: #A18AFF;
+      --accent-deep: #8A6EFF;
+      --accent-soft: #31294A;
+      --mint: #52D1B2;
+      --mint-soft: #1E3832;
+      --butter: #FFD166;
+      --butter-soft: #3B321C;
+      --coral: #FF8E8E;
+      --coral-soft: #422629;
+      --sky: #6BB6FF;
+      --sky-soft: #1F3347;
+      --shadow: 0 10px 28px rgba(0, 0, 0, 0.38);
+    }
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+    line-height: 1.45;
+    min-height: 100%;
+    overflow-x: hidden;
+  }
+
+  .app {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 16px 15px calc(36px + env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  @media (min-width: 780px) {
+    .app {
+      padding: 24px 24px calc(40px + env(safe-area-inset-bottom));
+    }
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1.3fr 0.95fr;
+      gap: 18px;
+      align-items: start;
+    }
+  }
+
+  .main-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .col {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 16px;
+    box-shadow: var(--shadow);
+  }
+
+  .section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .section-title {
+    font-family: 'Jua', 'Pretendard', sans-serif;
+    font-size: 17px;
+    font-weight: 400;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+  }
+
+  .btn-ghost {
+    border: 1px solid var(--border);
+    background: var(--surface-soft);
+    color: var(--text);
+    border-radius: 999px;
+    padding: 5px 11px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .btn-ghost:active { transform: scale(0.96); }
+
+  /* Hero & D-Day */
+  .hero {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    background: linear-gradient(145deg, var(--surface) 0%, var(--surface-soft) 100%);
+  }
+
+  .hero-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .dday-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--accent-soft);
+    color: var(--accent-deep);
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    border: 1px solid transparent;
+  }
+  .dday-pill:hover { border-color: var(--accent); }
+
+  .dday-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 800;
+    font-size: 14px;
+  }
+
+  .hero-date {
+    font-size: 12px;
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+
+  .mascot-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .mascot-box {
+    width: 68px;
+    height: 68px;
+    flex-shrink: 0;
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+
+  .hero-copy {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .hero-headline {
+    font-family: 'Jua', 'Pretendard', sans-serif;
+    font-size: 20px;
+    margin: 0 0 3px;
+    line-height: 1.25;
+  }
+
+  .hero-sub {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin: 0;
+  }
+
+  .progress-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .progress-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-muted);
+  }
+
+  .progress-bar {
+    height: 11px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--accent) 0%, var(--mint) 100%);
+    border-radius: 999px;
+    transition: width 0.35s ease;
+  }
+
+  /* Pure Study Timer */
+  .timer-hero {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: var(--surface-soft);
+    border-radius: var(--radius-md);
+    padding: 14px;
+    margin-bottom: 12px;
+  }
+
+  .timer-readout {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .timer-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-muted);
+  }
+
+  .timer-clock {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 30px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    color: var(--text);
+  }
+
+  .timer-target {
+    font-size: 12px;
+    color: var(--accent-deep);
+    font-weight: 600;
+  }
+
+  .timer-btn {
+    border: none;
+    border-radius: 16px;
+    padding: 12px 18px;
+    font-size: 14px;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    background: var(--accent);
+    color: #fff;
+    box-shadow: 0 4px 12px rgba(139, 110, 255, 0.3);
+    transition: transform 0.12s, background 0.15s;
+    flex-shrink: 0;
+  }
+  .timer-btn.running {
+    background: var(--coral);
+    box-shadow: 0 4px 12px rgba(255, 123, 123, 0.3);
+  }
+  .timer-btn:active { transform: scale(0.96); }
+
+  .subject-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+
+  .sub-chip {
+    border: 1.5px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    border-radius: 999px;
+    padding: 5px 11px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .sub-chip.active {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent-deep);
+  }
+
+  .sub-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+  }
+
+  .subject-bars {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .sub-bar-row {
+    display: grid;
+    grid-template-columns: 58px 1fr 58px;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+  }
+
+  .sub-bar-name {
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .sub-bar-track {
+    height: 8px;
+    background: var(--surface-soft);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+
+  .sub-bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.3s ease;
+  }
+
+  .sub-bar-time {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--text-muted);
+    text-align: right;
+  }
+
+  /* Slot Tabs */
+  .slot-tabs {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    margin-bottom: 10px;
+    scrollbar-width: none;
+  }
+  .slot-tabs::-webkit-scrollbar { display: none; }
+
+  .slot-tab {
+    border: 1px solid var(--border);
+    background: var(--surface-soft);
+    color: var(--text-muted);
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+    font-family: inherit;
+  }
+
+  .slot-tab.active {
+    background: var(--text);
+    color: var(--bg);
+    border-color: var(--text);
+  }
+
+  /* Routine List */
+  .routine-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .routine-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 12px;
+    border-radius: var(--radius-md);
+    background: var(--surface-soft);
+    border: 1.5px solid transparent;
+    transition: background 0.15s, border-color 0.15s, opacity 0.2s;
+  }
+
+  .routine-item.done {
+    background: var(--mint-soft);
+    border-color: rgba(56, 184, 154, 0.28);
+  }
+
+  .stamp-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 11px;
+    border: 2px dashed var(--border);
+    background: var(--surface);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: transform 0.15s, background 0.15s;
+  }
+
+  .routine-item.done .stamp-btn {
+    border-style: solid;
+    border-color: var(--mint);
+    background: var(--mint);
+    color: #fff;
+    transform: rotate(-6deg);
+  }
+
+  .routine-body {
+    flex: 1;
+    min-width: 0;
+    cursor: pointer;
+  }
+
+  .routine-meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-bottom: 2px;
+  }
+
+  .routine-time {
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700;
+  }
+
+  .tag-pill {
+    padding: 1px 7px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 700;
+    background: var(--surface);
+    border: 1px solid var(--border);
+  }
+
+  .routine-name {
+    font-size: 14px;
+    font-weight: 700;
+    word-break: keep-all;
+  }
+
+  .routine-item.done .routine-name {
+    text-decoration: line-through;
+    opacity: 0.72;
+  }
+
+  .routine-del {
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 15px;
+    cursor: pointer;
+    padding: 4px 6px;
+    opacity: 0.6;
+  }
+  .routine-del:hover { opacity: 1; color: var(--coral); }
+
+  /* Round (회독) Tracker */
+  .round-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .round-card {
+    background: var(--surface-soft);
+    border-radius: var(--radius-md);
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .round-info {
+    min-width: 0;
+  }
+
+  .round-sub {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-muted);
+  }
+
+  .round-val {
+    font-family: 'Jua', 'Pretendard', sans-serif;
+    font-size: 18px;
+  }
+
+  .round-btns {
+    display: flex;
+    gap: 4px;
+  }
+
+  .round-btn {
+    width: 26px;
+    height: 26px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-weight: 800;
+    cursor: pointer;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Weekly Stamp Board */
+  .week-row {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .day-cell {
+    background: var(--surface-soft);
+    border-radius: var(--radius-sm);
+    padding: 8px 4px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    border: 1.5px solid transparent;
+  }
+
+  .day-cell.today {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+
+  .day-lbl {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-muted);
+  }
+
+  .day-stamp {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--surface);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+  }
+
+  /* Mood & Memo */
+  .mood-row {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+
+  .mood-btn {
+    flex: 1;
+    border: 1.5px solid var(--border);
+    background: var(--surface-soft);
+    border-radius: 12px;
+    padding: 7px 4px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+  }
+
+  .mood-btn.active {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent-deep);
+  }
+
+  .memo-input {
+    width: 100%;
+    min-height: 70px;
+    border: 1.5px solid var(--border);
+    background: var(--surface-soft);
+    color: var(--text);
+    border-radius: var(--radius-md);
+    padding: 10px 12px;
+    font-family: 'Gaegu', 'Pretendard', sans-serif;
+    font-size: 16px;
+    resize: vertical;
+  }
+  .memo-input:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+
+  /* Inline Form / Modal Sheet */
+  .inline-panel {
+    background: var(--surface-soft);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 12px;
+    margin-bottom: 12px;
+    display: none;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .inline-panel.open { display: flex; }
+
+  .form-row {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .input-field {
+    flex: 1;
+    min-width: 90px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    border-radius: 10px;
+    padding: 8px 10px;
+    font-size: 13px;
+    font-family: inherit;
+  }
+
+  .btn-primary {
+    border: none;
+    background: var(--accent);
+    color: #fff;
+    border-radius: 10px;
+    padding: 8px 14px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+  }
+
+  .preset-strip {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .preset-pill {
+    border: 1px dashed var(--accent);
+    background: var(--surface);
+    color: var(--accent-deep);
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+  }
+
+  .coach-link {
+    display: block;
+    text-align: center;
+    padding: 12px;
+    border-radius: var(--radius-md);
+    background: var(--butter-soft);
+    color: var(--text);
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 700;
+    border: 1.5px dashed var(--butter);
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- Hero Card -->
+  <section class="card hero">
+    <div class="hero-top">
+      <button type="button" class="dday-pill" id="ddayBtn" title="시험 디데이 수정">
+        <span id="ddayTitle">국가직 9급</span>
+        <span class="dday-num" id="ddayNum">D-109</span>
+        <span style="font-size:11px;opacity:.7">✎</span>
+      </button>
+      <span class="hero-date" id="todayLabel"></span>
+    </div>
+
+    <div class="inline-panel" id="ddayPanel">
+      <div class="form-row">
+        <input type="text" class="input-field" id="ddayTitleInput" placeholder="시험 이름 (예: 지방직 9급)">
+        <input type="date" class="input-field" id="ddayDateInput">
+        <button type="button" class="btn-primary" id="saveDdayBtn">저장</button>
+      </div>
+    </div>
+
+    <div class="mascot-row">
+      <div class="mascot-box" id="mascotBox" aria-hidden="true"></div>
+      <div class="hero-copy">
+        <h1 class="hero-headline" id="heroHeadline">오늘도 합격 한 걸음!</h1>
+        <p class="hero-sub" id="heroSub">기상 루틴부터 가볍게 도장 찍어 볼까요?</p>
+      </div>
+    </div>
+
+    <div class="progress-wrap">
+      <div class="progress-labels">
+        <span id="progressText">오늘 루틴 0 / 0 완료</span>
+        <span id="progressPct">0%</span>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="main-grid">
+    <!-- Left Column: Pure Study Timer + Routine Timeline -->
+    <div class="col">
+      <!-- Pure Study Timer -->
+      <section class="card">
+        <div class="section-head">
+          <h2 class="section-title">⏱️ 오늘의 순공시간</h2>
+          <button type="button" class="btn-ghost" id="targetBtn">목표 8h</button>
+        </div>
+
+        <div class="inline-panel" id="targetPanel">
+          <div class="form-row">
+            <input type="number" min="1" max="18" class="input-field" id="targetHourInput" placeholder="목표 순공 시간 (시간)">
+            <button type="button" class="btn-primary" id="saveTargetBtn">저장</button>
+          </div>
+        </div>
+
+        <div class="timer-hero">
+          <div class="timer-readout">
+            <span class="timer-label" id="activeSubLabel">선택 과목: 영어</span>
+            <span class="timer-clock" id="totalClock">00:00:00</span>
+            <span class="timer-target" id="targetStatus">목표 8시간까지 8시간 남음</span>
+          </div>
+          <button type="button" class="timer-btn" id="timerToggleBtn">▶ 공부 시작</button>
+        </div>
+
+        <div class="subject-chips" id="subjectChips"></div>
+        <div class="subject-bars" id="subjectBars"></div>
+      </section>
+
+      <!-- Daily Routine Checklist -->
+      <section class="card">
+        <div class="section-head">
+          <h2 class="section-title">📝 공시생 하루 루틴</h2>
+          <button type="button" class="btn-ghost" id="toggleAddBtn">+ 루틴 추가</button>
+        </div>
+
+        <div class="inline-panel" id="addPanel">
+          <div class="form-row">
+            <input type="time" class="input-field" id="newTime" value="14:00" style="max-width:115px">
+            <select class="input-field" id="newSlot" style="max-width:95px">
+              <option value="morning">오전</option>
+              <option value="afternoon" selected>오후</option>
+              <option value="evening">저녁</option>
+            </select>
+            <select class="input-field" id="newSubject" style="max-width:95px">
+              <option value="생활">생활</option>
+              <option value="국어">국어</option>
+              <option value="영어">영어</option>
+              <option value="한국사">한국사</option>
+              <option value="행정법">행정법</option>
+              <option value="행정학">행정학</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <input type="text" class="input-field" id="newTitle" placeholder="예: 영어 하프 모의고사 + 오답">
+            <button type="button" class="btn-primary" id="addRoutineBtn">추가</button>
+          </div>
+          <div class="preset-strip" id="presetStrip"></div>
+        </div>
+
+        <div class="slot-tabs" id="slotTabs">
+          <button type="button" class="slot-tab active" data-slot="all">전체</button>
+          <button type="button" class="slot-tab" data-slot="morning">🌅 오전</button>
+          <button type="button" class="slot-tab" data-slot="afternoon">☀️ 오후</button>
+          <button type="button" class="slot-tab" data-slot="evening">🌙 저녁</button>
+        </div>
+
+        <div class="routine-list" id="routineList"></div>
+      </section>
+    </div>
+
+    <!-- Right Column: Round Tracker, Weekly Stamps, Condition & Memo -->
+    <div class="col">
+      <section class="card">
+        <div class="section-head">
+          <h2 class="section-title">📚 과목별 회독 트래커</h2>
+        </div>
+        <div class="round-grid" id="roundGrid"></div>
+      </section>
+
+      <section class="card">
+        <div class="section-head">
+          <h2 class="section-title">🗓️ 이번 주 열공 도장</h2>
+        </div>
+        <div class="week-row" id="weekRow"></div>
+      </section>
+
+      <section class="card">
+        <div class="section-head">
+          <h2 class="section-title">🫧 오늘 컨디션 & 회고</h2>
+        </div>
+        <div class="mood-row" id="moodRow"></div>
+        <textarea class="memo-input" id="memoInput" placeholder="오늘 잘한 점, 내일 꼭 볼 오답 포인트를 적어 두세요 ✏️"></textarea>
+      </section>
+
+      <a class="coach-link" href="prompt:공시생 하루 루틴 앱에서 오늘 공부한 내용 보고 내일 계획 같이 점검해 줘">
+        💬 야에게 오늘 루틴 피드백 받기
+      </a>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const SUBJECTS = [
+    { id: '국어', color: '#FF7B7B' },
+    { id: '영어', color: '#8B6EFF' },
+    { id: '한국사', color: '#F6B93B' },
+    { id: '행정법', color: '#38B89A' },
+    { id: '행정학', color: '#4DA6FF' }
+  ];
+
+  const DEFAULT_ROUTINES = [
+    { id: 'r1', time: '07:30', slot: 'morning', subject: '생활', title: '기상 & 물 한 잔, 책상 앉기' },
+    { id: 'r2', time: '08:00', slot: 'morning', subject: '영어', title: '영단어 50개 암기 + 예문 훑기' },
+    { id: 'r3', time: '08:40', slot: 'morning', subject: '영어', title: '하프 모의고사 1회 & 즉시 오답' },
+    { id: 'r4', time: '09:40', slot: 'morning', subject: '국어', title: '비문학 3지문 + 문법 1파트' },
+    { id: 'r5', time: '13:30', slot: 'afternoon', subject: '행정법', title: '오후 집중 인강 & 기출 회독' },
+    { id: 'r6', time: '16:30', slot: 'afternoon', subject: '행정학', title: '기출 선지 O/X 100개 체크' },
+    { id: 'r7', time: '19:30', slot: 'evening', subject: '한국사', title: '한국사 사료·연표 백지 복습' },
+    { id: 'r8', time: '22:00', slot: 'evening', subject: '생활', title: '오늘 오답 정리 & 내일 3줄 계획' }
+  ];
+
+  const PRESETS = [
+    { time: '07:00', slot: 'morning', subject: '생활', title: '기상 인증 스터디' },
+    { time: '12:30', slot: 'afternoon', subject: '생활', title: '점심 후 20분 낮잠' },
+    { time: '21:00', slot: 'evening', subject: '영어', title: '아침 영단어 재테스트' },
+    { time: '22:30', slot: 'evening', subject: '생활', title: '15분 스트레칭 & 마감' }
+  ];
+
+  const MOODS = [
+    { id: 'fire', emoji: '🔥', label: '초집중' },
+    { id: 'good', emoji: '🍀', label: '순항' },
+    { id: 'soso', emoji: '☕', label: '무난' },
+    { id: 'tired', emoji: '🫠', label: '피곤' }
+  ];
+
+  function pad(n) { return String(n).padStart(2, '0'); }
+
+  function localDateKey(d) {
+    const dt = d || new Date();
+    return dt.getFullYear() + '-' + pad(dt.getMonth() + 1) + '-' + pad(dt.getDate());
+  }
+
+  const todayKey = localDateKey(new Date());
+
+  // Safe storage helpers (only write on user actions)
+  function getJSON(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch { return fallback; }
+  }
+
+  function setJSON(key, val) {
+    localStorage.setItem(key, JSON.stringify(val));
+  }
+
+  // State in memory
+  let currentSlot = sessionStorage.getItem('gongsi_slot') || 'all';
+  let activeSubject = sessionStorage.getItem('gongsi_active_sub') || '영어';
+  let timerRunning = false;
+  let timerInterval = null;
+
+  // D-Day
+  function loadDday() {
+    return getJSON('gongsi_dday', { title: '국가직 9급', date: '2027-04-03' });
+  }
+
+  function renderDday() {
+    const dday = loadDday();
+    document.getElementById('ddayTitle').textContent = dday.title;
+    const now = new Date();
+    const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const parts = dday.date.split('-').map(Number);
+    const target = new Date(parts[0], parts[1] - 1, parts[2]);
+    const diff = Math.round((target - todayMidnight) / 86400000);
+    const label = diff > 0 ? 'D-' + diff : diff === 0 ? 'D-Day!' : 'D+' + Math.abs(diff);
+    document.getElementById('ddayNum').textContent = label;
+
+    const days = ['일', '월', '화', '수', '목', '금', '토'];
+    document.getElementById('todayLabel').textContent =
+      (now.getMonth() + 1) + '월 ' + now.getDate() + '일 (' + days[now.getDay()] + ')';
+  }
+
+  // Routines (default list + custom additions - deleted defaults)
+  function getRoutines() {
+    const list = [];
+    DEFAULT_ROUTINES.forEach(r => {
+      if (!localStorage.getItem('gongsi_del_' + r.id)) {
+        list.push(r);
+      }
+    });
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith('gongsi_custom_')) {
+        const item = getJSON(k, null);
+        if (item && item.id) list.push(item);
+      }
+    }
+    return list.sort((a, b) => a.time.localeCompare(b.time));
+  }
+
+  function isChecked(id, dateKey) {
+    return localStorage.getItem('gongsi_check_' + (dateKey || todayKey) + '_' + id) === '1';
+  }
+
+  function toggleRoutine(id) {
+    const key = 'gongsi_check_' + todayKey + '_' + id;
+    if (localStorage.getItem(key) === '1') {
+      localStorage.removeItem(key);
+    } else {
+      localStorage.setItem(key, '1');
+    }
+    renderAll();
+  }
+
+  function deleteRoutine(id) {
+    if (id.startsWith('r')) {
+      localStorage.setItem('gongsi_del_' + id, '1');
+    } else {
+      localStorage.removeItem('gongsi_custom_' + id);
+    }
+    renderAll();
+  }
+
+  function addRoutine(item) {
+    const id = 'c' + Date.now();
+    setJSON('gongsi_custom_' + id, { id, ...item });
+    renderAll();
+  }
+
+  // Pure Study Timer
+  function getSubjectSeconds(subId) {
+    return Number(localStorage.getItem('gongsi_study_' + todayKey + '_' + subId) || 0);
+  }
+
+  function addOneSecond(subId) {
+    const key = 'gongsi_study_' + todayKey + '_' + subId;
+    const next = getSubjectSeconds(subId) + 1;
+    localStorage.setItem(key, String(next));
+  }
+
+  function getTotalSeconds() {
+    return SUBJECTS.reduce((sum, s) => sum + getSubjectSeconds(s.id), 0);
+  }
+
+  function formatHMS(sec) {
+    const h = Math.floor(sec / 3600);
+    const m = Math.floor((sec % 3600) / 60);
+    const s = sec % 60;
+    return pad(h) + ':' + pad(m) + ':' + pad(s);
+  }
+
+  function formatShortHM(sec) {
+    const h = Math.floor(sec / 3600);
+    const m = Math.floor((sec % 3600) / 60);
+    if (h === 0) return m + '분';
+    return h + '시간 ' + m + '분';
+  }
+
+  function getTargetHours() {
+    return Number(localStorage.getItem('gongsi_target_hours') || 8);
+  }
+
+  function renderTimer() {
+    const total = getTotalSeconds();
+    const targetH = getTargetHours();
+    const targetSec = targetH * 3600;
+    document.getElementById('targetBtn').textContent = '목표 ' + targetH + 'h';
+    document.getElementById('activeSubLabel').textContent = '선택 과목: ' + activeSubject;
+    document.getElementById('totalClock').textContent = formatHMS(total);
+
+    if (total >= targetSec) {
+      document.getElementById('targetStatus').textContent = '🎉 오늘 목표 순공 ' + targetH + '시간 달성!';
+    } else {
+      document.getElementById('targetStatus').textContent =
+        '목표 ' + targetH + '시간까지 ' + formatShortHM(targetSec - total) + ' 남음';
+    }
+
+    const chipsEl = document.getElementById('subjectChips');
+    chipsEl.innerHTML = '';
+    SUBJECTS.forEach(s => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'sub-chip' + (s.id === activeSubject ? ' active' : '');
+      btn.innerHTML = '<span class="sub-dot" style="background:' + s.color + '"></span>' + s.id;
+      btn.onclick = () => {
+        activeSubject = s.id;
+        sessionStorage.setItem('gongsi_active_sub', activeSubject);
+        renderTimer();
+      };
+      chipsEl.appendChild(btn);
+    });
+
+    const barsEl = document.getElementById('subjectBars');
+    barsEl.innerHTML = '';
+    const maxSec = Math.max(3600, ...SUBJECTS.map(s => getSubjectSeconds(s.id)));
+    SUBJECTS.forEach(s => {
+      const sec = getSubjectSeconds(s.id);
+      const pct = Math.min(100, Math.round((sec / maxSec) * 100));
+      const row = document.createElement('div');
+      row.className = 'sub-bar-row';
+      row.innerHTML =
+        '<span class="sub-bar-name">' + s.id + '</span>' +
+        '<div class="sub-bar-track"><div class="sub-bar-fill" style="width:' + pct + '%;background:' + s.color + '"></div></div>' +
+        '<span class="sub-bar-time">' + formatShortHM(sec) + '</span>';
+      barsEl.appendChild(row);
+    });
+  }
+
+  document.getElementById('timerToggleBtn').onclick = function () {
+    timerRunning = !timerRunning;
+    this.textContent = timerRunning ? '⏸ 잠시 멈춤' : '▶ 공부 시작';
+    this.classList.toggle('running', timerRunning);
+    if (timerRunning) {
+      timerInterval = setInterval(() => {
+        addOneSecond(activeSubject);
+        renderTimer();
+        renderMascot();
+      }, 1000);
+    } else {
+      clearInterval(timerInterval);
+      timerInterval = null;
+    }
+  };
+
+  // Mascot & Hero Progress
+  function renderMascot() {
+    const routines = getRoutines();
+    const doneCount = routines.filter(r => isChecked(r.id)).length;
+    const totalCount = routines.length;
+    const pct = totalCount ? Math.round((doneCount / totalCount) * 100) : 0;
+    const totalHours = getTotalSeconds() / 3600;
+
+    document.getElementById('progressText').textContent = '오늘 루틴 ' + doneCount + ' / ' + totalCount + ' 완료';
+    document.getElementById('progressPct').textContent = pct + '%';
+    document.getElementById('progressFill').style.width = pct + '%';
+
+    let headline = '오늘도 합격 한 걸음!';
+    let sub = '아침 영단어부터 가볍게 도장 찍어 볼까요?';
+    let eyeStyle = 'normal';
+
+    if (timerRunning) {
+      headline = activeSubject + ' 열공 모드 가동 중!';
+      sub = '집중하는 시간들이 쌓여서 합격선이 돼요.';
+      eyeStyle = 'focus';
+    } else if (pct === 100 && totalCount > 0) {
+      headline = '오늘 루틴 올클리어! 👑';
+      sub = '정말 고생했어요. 푹 쉬고 내일도 파이팅!';
+      eyeStyle = 'happy';
+    } else if (pct >= 50 || totalHours >= 4) {
+      headline = '페이스가 아주 좋아요!';
+      sub = '절반 넘게 해냈어요. 물 한 모금 마시고 이어가요.';
+      eyeStyle = 'happy';
+    }
+
+    document.getElementById('heroHeadline').textContent = headline;
+    document.getElementById('heroSub').textContent = sub;
+
+    const eyesSvg = eyeStyle === 'happy'
+      ? '<path d="M23 33 Q26 29 29 33" stroke="#2E273B" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M39 33 Q42 29 45 33" stroke="#2E273B" stroke-width="2.5" fill="none" stroke-linecap="round"/>'
+      : eyeStyle === 'focus'
+      ? '<circle cx="26" cy="33" r="2.6" fill="#2E273B"/><circle cx="42" cy="33" r="2.6" fill="#2E273B"/><path d="M22 28 L29 30 M46 28 L39 30" stroke="#2E273B" stroke-width="2" stroke-linecap="round"/>'
+      : '<circle cx="26" cy="33" r="2.6" fill="#2E273B"/><circle cx="42" cy="33" r="2.6" fill="#2E273B"/>';
+
+    document.getElementById('mascotBox').innerHTML =
+      '<svg width="56" height="56" viewBox="0 0 68 68">' +
+      '<ellipse cx="34" cy="37" rx="22" ry="20" fill="#ECE6FF" stroke="#8B6EFF" stroke-width="2.5"/>' +
+      '<rect x="20" y="13" width="28" height="8" rx="4" fill="#FF7B7B"/>' +
+      '<text x="34" y="19" text-anchor="middle" font-size="6.5" font-weight="bold" fill="#fff">합격</text>' +
+      '<circle cx="21" cy="38" r="3.2" fill="#FFB8C6" opacity="0.75"/>' +
+      '<circle cx="47" cy="38" r="3.2" fill="#FFB8C6" opacity="0.75"/>' +
+      eyesSvg +
+      '<path d="M30 40 Q34 44 38 40" stroke="#2E273B" stroke-width="2.2" fill="none" stroke-linecap="round"/>' +
+      '</svg>';
+  }
+
+  // Render Routine List
+  function renderRoutines() {
+    const routines = getRoutines().filter(r => currentSlot === 'all' || r.slot === currentSlot);
+    const listEl = document.getElementById('routineList');
+    listEl.innerHTML = '';
+
+    if (routines.length === 0) {
+      listEl.innerHTML = '<div style="text-align:center;padding:20px;color:var(--text-muted);font-size:13px;">이 시간대 루틴이 없어요. + 루틴 추가로 채워 보세요!</div>';
+      return;
+    }
+
+    routines.forEach(r => {
+      const done = isChecked(r.id);
+      const item = document.createElement('div');
+      item.className = 'routine-item' + (done ? ' done' : '');
+
+      const stamp = document.createElement('button');
+      stamp.type = 'button';
+      stamp.className = 'stamp-btn';
+      stamp.textContent = done ? '✓' : '';
+      stamp.onclick = () => toggleRoutine(r.id);
+
+      const body = document.createElement('div');
+      body.className = 'routine-body';
+      body.onclick = () => toggleRoutine(r.id);
+      body.innerHTML =
+        '<div class="routine-meta">' +
+        '<span class="routine-time">' + r.time + '</span>' +
+        '<span class="tag-pill">' + r.subject + '</span>' +
+        '</div>' +
+        '<div class="routine-name"></div>';
+      body.querySelector('.routine-name').textContent = r.title;
+
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'routine-del';
+      del.textContent = '✕';
+      del.title = '삭제';
+      del.onclick = () => deleteRoutine(r.id);
+
+      item.appendChild(stamp);
+      item.appendChild(body);
+      item.appendChild(del);
+      listEl.appendChild(item);
+    });
+  }
+
+  // Render Round Tracker (회독)
+  function renderRounds() {
+    const grid = document.getElementById('roundGrid');
+    grid.innerHTML = '';
+    SUBJECTS.forEach(s => {
+      const count = Number(localStorage.getItem('gongsi_round_' + s.id) || 1);
+      const card = document.createElement('div');
+      card.className = 'round-card';
+      card.innerHTML =
+        '<div class="round-info">' +
+        '<div class="round-sub">' + s.id + '</div>' +
+        '<div class="round-val">' + count + '회독</div>' +
+        '</div>' +
+        '<div class="round-btns">' +
+        '<button type="button" class="round-btn minus">-</button>' +
+        '<button type="button" class="round-btn plus">+</button>' +
+        '</div>';
+      card.querySelector('.minus').onclick = () => {
+        const next = Math.max(0, count - 1);
+        localStorage.setItem('gongsi_round_' + s.id, String(next));
+        renderRounds();
+      };
+      card.querySelector('.plus').onclick = () => {
+        const next = count + 1;
+        localStorage.setItem('gongsi_round_' + s.id, String(next));
+        renderRounds();
+      };
+      grid.appendChild(card);
+    });
+  }
+
+  // Weekly Stamps (Mon - Sun)
+  function renderWeek() {
+    const row = document.getElementById('weekRow');
+    row.innerHTML = '';
+    const now = new Date();
+    const dayIdx = (now.getDay() + 6) % 7; // Mon=0..Sun=6
+    const labels = ['월', '화', '수', '목', '금', '토', '일'];
+    const routines = getRoutines();
+
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(now);
+      d.setDate(now.getDate() - dayIdx + i);
+      const dk = localDateKey(d);
+      const done = routines.filter(r => isChecked(r.id, dk)).length;
+      const pct = routines.length ? done / routines.length : 0;
+
+      let stamp = '·';
+      if (pct >= 0.8) stamp = '👑';
+      else if (pct >= 0.4) stamp = '🌱';
+      else if (done > 0) stamp = '✓';
+
+      const cell = document.createElement('div');
+      cell.className = 'day-cell' + (dk === todayKey ? ' today' : '');
+      cell.innerHTML =
+        '<span class="day-lbl">' + labels[i] + '</span>' +
+        '<span class="day-stamp">' + stamp + '</span>';
+      row.appendChild(cell);
+    }
+  }
+
+  // Mood & Memo
+  function renderMoodAndMemo() {
+    const currentMood = localStorage.getItem('gongsi_mood_' + todayKey) || '';
+    const row = document.getElementById('moodRow');
+    row.innerHTML = '';
+    MOODS.forEach(m => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'mood-btn' + (currentMood === m.id ? ' active' : '');
+      btn.innerHTML = '<span style="font-size:17px">' + m.emoji + '</span><span>' + m.label + '</span>';
+      btn.onclick = () => {
+        localStorage.setItem('gongsi_mood_' + todayKey, m.id);
+        renderMoodAndMemo();
+      };
+      row.appendChild(btn);
+    });
+
+    const memoEl = document.getElementById('memoInput');
+    const savedMemo = localStorage.getItem('gongsi_memo_' + todayKey) || '';
+    if (memoEl.value !== savedMemo && document.activeElement !== memoEl) {
+      memoEl.value = savedMemo;
+    }
+  }
+
+  document.getElementById('memoInput').addEventListener('input', function () {
+    localStorage.setItem('gongsi_memo_' + todayKey, this.value);
+  });
+
+  // Panels & Events
+  document.getElementById('ddayBtn').onclick = () => {
+    const p = document.getElementById('ddayPanel');
+    const dday = loadDday();
+    document.getElementById('ddayTitleInput').value = dday.title;
+    document.getElementById('ddayDateInput').value = dday.date;
+    p.classList.toggle('open');
+  };
+
+  document.getElementById('saveDdayBtn').onclick = () => {
+    const title = document.getElementById('ddayTitleInput').value.trim() || '목표 시험';
+    const date = document.getElementById('ddayDateInput').value || '2027-04-03';
+    setJSON('gongsi_dday', { title, date });
+    document.getElementById('ddayPanel').classList.remove('open');
+    renderDday();
+  };
+
+  document.getElementById('targetBtn').onclick = () => {
+    document.getElementById('targetHourInput').value = getTargetHours();
+    document.getElementById('targetPanel').classList.toggle('open');
+  };
+
+  document.getElementById('saveTargetBtn').onclick = () => {
+    const val = Math.min(18, Math.max(1, Number(document.getElementById('targetHourInput').value) || 8));
+    localStorage.setItem('gongsi_target_hours', String(val));
+    document.getElementById('targetPanel').classList.remove('open');
+    renderTimer();
+  };
+
+  document.getElementById('toggleAddBtn').onclick = () => {
+    document.getElementById('addPanel').classList.toggle('open');
+  };
+
+  document.getElementById('addRoutineBtn').onclick = () => {
+    const title = document.getElementById('newTitle').value.trim();
+    if (!title) return;
+    addRoutine({
+      time: document.getElementById('newTime').value || '14:00',
+      slot: document.getElementById('newSlot').value,
+      subject: document.getElementById('newSubject').value,
+      title
+    });
+    document.getElementById('newTitle').value = '';
+    document.getElementById('addPanel').classList.remove('open');
+  };
+
+  const presetStrip = document.getElementById('presetStrip');
+  PRESETS.forEach(p => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'preset-pill';
+    btn.textContent = '+ ' + p.title;
+    btn.onclick = () => addRoutine(p);
+    presetStrip.appendChild(btn);
+  });
+
+  document.querySelectorAll('.slot-tab').forEach(tab => {
+    tab.onclick = () => {
+      currentSlot = tab.dataset.slot;
+      sessionStorage.setItem('gongsi_slot', currentSlot);
+      document.querySelectorAll('.slot-tab').forEach(t => t.classList.toggle('active', t === tab));
+      renderRoutines();
+    };
+  });
+
+  function renderAll() {
+    renderDday();
+    renderTimer();
+    renderMascot();
+    renderRoutines();
+    renderRounds();
+    renderWeek();
+    renderMoodAndMemo();
+  }
+
+  document.querySelectorAll('.slot-tab').forEach(t => {
+    t.classList.toggle('active', t.dataset.slot === currentSlot);
+  });
+
+  renderAll();
+})();
+</script>
+</body>
+</html>
